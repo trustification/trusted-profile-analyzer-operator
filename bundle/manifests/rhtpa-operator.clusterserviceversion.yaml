@@ -104,7 +104,7 @@ metadata:
         }
       ]
     capabilities: Basic Install
-    createdAt: "2026-11-24T09:26:28Z"
+    createdAt: "2026-11-30T09:26:28Z"
     features.operators.openshift.io/cnf: "false"
     features.operators.openshift.io/cni: "false"
     features.operators.openshift.io/csi: "false"
@@ -384,10 +384,10 @@ spec:
                 - --health-probe-bind-address=:8081
                 env:
                 - name: RELATED_IMAGE_RDS_AUTH_TOKEN
-                  value: registry.redhat.io/rhtpa/rhtpa-rhel10-operator@sha256:1bbc703eef92f464aee87a00b978d7dd1c7eb6f6d430130cda3dbf4c8aa1e4e3
+                  value: registry.redhat.io/rhtpa/rhtpa-rhel10-operator@sha256:5fc253888693883fae3b8c6a0ac5d8218b8173625059e5d3f664f0c70426ecc5
                 - name: RELATED_IMAGE_TLS_CONFIGURATOR
-                  value: registry.redhat.io/rhtpa/rhtpa-rhel10-operator@sha256:1bbc703eef92f464aee87a00b978d7dd1c7eb6f6d430130cda3dbf4c8aa1e4e3
-                image: registry.redhat.io/rhtpa/rhtpa-rhel10-operator@sha256:1bbc703eef92f464aee87a00b978d7dd1c7eb6f6d430130cda3dbf4c8aa1e4e3
+                  value: registry.redhat.io/rhtpa/rhtpa-rhel10-operator@sha256:5fc253888693883fae3b8c6a0ac5d8218b8173625059e5d3f664f0c70426ecc5
+                image: registry.redhat.io/rhtpa/rhtpa-rhel10-operator@sha256:5fc253888693883fae3b8c6a0ac5d8218b8173625059e5d3f664f0c70426ecc5
                 livenessProbe:
                   httpGet:
                     path: /healthz
