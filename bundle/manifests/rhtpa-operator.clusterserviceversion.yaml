@@ -499,11 +499,11 @@ spec:
     url: https://github.com/trustification/trusted-profile-analyzer-operator
   relatedImages:
     - image: registry.redhat.io/rhtpa/rhtpa-rhel10-operator@sha256:1bbc703eef92f464aee87a00b978d7dd1c7eb6f6d430130cda3dbf4c8aa1e4e3
-    - name: ""
-    - - image: registry.redhat.io/rhtpa/rhtpa-rhel10-operator@sha256:1bbc703eef92f464aee87a00b978d7dd1c7eb6f6d430130cda3dbf4c8aa1e4e3
-    - name: manager
-    - - image: registry.redhat.io/rhtpa/rhtpa-rhel10-operator@sha256:1bbc703eef92f464aee87a00b978d7dd1c7eb6f6d430130cda3dbf4c8aa1e4e3
-    - name: rds_auth_token
-    - - image: registry.redhat.io/rhtpa/rhtpa-rhel10-operator@sha256:1bbc703eef92f464aee87a00b978d7dd1c7eb6f6d430130cda3dbf4c8aa1e4e3
-    - name: tls_configurator
+      name: ""
+    - image: registry.redhat.io/rhtpa/rhtpa-rhel10-operator@sha256:1bbc703eef92f464aee87a00b978d7dd1c7eb6f6d430130cda3dbf4c8aa1e4e3
+      name: manager
+    - image: registry.redhat.io/rhtpa/rhtpa-rhel10-operator@sha256:1bbc703eef92f464aee87a00b978d7dd1c7eb6f6d430130cda3dbf4c8aa1e4e3
+      name: rds_auth_token
+    - image: registry.redhat.io/rhtpa/rhtpa-rhel10-operator@sha256:1bbc703eef92f464aee87a00b978d7dd1c7eb6f6d430130cda3dbf4c8aa1e4e3
+      name: tls_configurator
   version: 3.2.0
