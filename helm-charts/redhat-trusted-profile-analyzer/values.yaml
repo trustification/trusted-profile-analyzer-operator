@@ -3,7 +3,7 @@ partOf: trustify
 replicas: 1
 
 image:
-  fullName: registry.redhat.io/rhtpa/rhtpa-rhel10@sha256:56bb98c59309de1bd498f05daa449491ddfb92c968997c4d5444e5f6e010e8de
+  fullName: registry.redhat.io/rhtpa/rhtpa-rhel10@sha256:1629369bfd71515ce88635bedda22fd0cd8f55bd68c3356a5b30abf9d6c06218
   pullPolicy: IfNotPresent
 
 rust: {}
