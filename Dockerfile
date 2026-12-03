@@ -26,7 +26,7 @@ COPY pkg/ pkg/
 RUN CGO_ENABLED=0 GOOS=${TARGETOS:-linux} GOARCH=${TARGETARCH} go build -a -o manager main.go
 
 FROM registry.access.redhat.com/ubi10-micro:1794483900
-COPY --from=registry.access.redhat.com/ubi10/ubi-minimal:latest \
+COPY --from=registry.access.redhat.com/ubi10/ubi-minimal:1796161859 \
        /etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem \
        /etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem
 
