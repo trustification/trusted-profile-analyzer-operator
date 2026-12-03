@@ -563,6 +563,21 @@
         }
       }
     },
+    "initialization": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": [
+            "psql",
+            "trustd"
+          ],
+          "default": "psql",
+          "description": "Implementation for database and importer initialization. psql runs\nthe PostgreSQL client; trustd runs `trustd db provision` and\n`trustd db importers`, which requires an operand image carrying\nthose subcommands.\n"
+        }
+      }
+    },
     "database": {
       "$ref": "#/definitions/PostgresConfig"
     },

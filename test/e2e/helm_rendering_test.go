@@ -440,8 +440,10 @@ func renderHelmChart(t *testing.T, chartPath string, values map[string]interface
 // tryRenderHelmChart renders the chart and hands back the failure instead of
 // failing the test, for the cases that assert the chart *refuses* to render.
 // It still skips when helm itself is missing, like renderHelmChart.
+// extraArgs are appended to the `helm template` invocation, for the few
+// cases that need a flag such as --skip-schema-validation.
 func tryRenderHelmChart(
-	t *testing.T, chartPath string, values map[string]interface{},
+	t *testing.T, chartPath string, values map[string]interface{}, extraArgs ...string,
 ) (rendered, stderr string, err error) {
 	t.Helper()
 
@@ -460,8 +462,9 @@ func tryRenderHelmChart(
 	// makes anything rendered from it (the CredentialsRequest name, the
 	// tls-configurator ClusterRole name, RoleBinding subjects) differ between
 	// machines and CI.
-	cmd := exec.Command("helm", "template", testReleaseName, chartPath,
-		"--namespace", testRenderNamespace, "-f", valuesFile)
+	args := append([]string{"template", testReleaseName, chartPath,
+		"--namespace", testRenderNamespace, "-f", valuesFile}, extraArgs...)
+	cmd := exec.Command("helm", args...)
 	var stdout, stderrBuf bytes.Buffer
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderrBuf
