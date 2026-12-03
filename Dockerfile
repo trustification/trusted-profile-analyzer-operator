@@ -25,7 +25,10 @@ COPY pkg/ pkg/
 # by leaving it empty we can ensure that the container and binary shipped on it will have the same platform.
 RUN CGO_ENABLED=0 GOOS=${TARGETOS:-linux} GOARCH=${TARGETARCH} go build -a -o manager main.go
 
-FROM registry.access.redhat.com/ubi10/ubi-minimal:1794499368
+FROM registry.access.redhat.com/ubi10-micro:1794483900
+COPY --from=registry.access.redhat.com/ubi10/ubi-minimal:1796161859 \
+       /etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem \
+       /etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem
 
 LABEL com.redhat.component="rhtpa-operator"
 LABEL description="Red Hat Trusted Profile Analyzer Operator"
@@ -35,9 +38,12 @@ LABEL io.openshift.tags="RHTPA, rhtpa-operator, Red Hat Trusted Profile Analyzer
 LABEL name="rhtpa/rhtpa-rhel10-operator"
 LABEL org.opencontainers.image.source="https://github.com/trustification/trusted-profile-analyzer-operator"
 LABEL summary="RHTPA Operator"
-LABEL version="3.1.2"
-LABEL release=3.1.2
+LABEL version="3.1.3"
+LABEL release=3.1.3
 LABEL maintainer="Red Hat"
+
+RUN mkdir /licenses
+COPY ./LICENSE /licenses/AL
 
 ENV HOME=/opt/helm \
     USER_NAME=helm \
