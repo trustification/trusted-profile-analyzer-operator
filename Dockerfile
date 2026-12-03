@@ -42,6 +42,9 @@ LABEL version="3.1.3"
 LABEL release=3.1.3
 LABEL maintainer="Red Hat"
 
+RUN mkdir /licenses
+COPY ./LICENSE /licenses/AL
+
 ENV HOME=/opt/helm \
     USER_NAME=helm \
     USER_UID=1001
