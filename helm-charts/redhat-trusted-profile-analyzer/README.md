@@ -8,6 +8,39 @@ This Helm chart requires some Amazon Web Services resources to be provided by th
 
 For detailed instructions on how to deploy this Helm chart, please check [Red Hat Trusted Profile Analyzer documentation](https://docs.redhat.com/en/documentation/red_hat_trusted_profile_analyzer/3.0/html/deployment_guide/index).
 
+## Database initialization (`initialization.mode`)
+
+The `create-database` and `create-importers` hook jobs can reach PostgreSQL in
+two ways:
+
+| `initialization.mode` | create-database | create-importers |
+| --- | --- | --- |
+| `psql` (default) | `psql -f /etc/init-data/init.sql`, from a ConfigMap | `psql -c "<generated INSERTs>"` |
+| `trustd` | `trustd db provision` | `trustd db importers --file`, reading a hook Secret |
+
+`trustd` removes the need for a PostgreSQL client in the image, but requires an
+operand image that carries the `db provision` and `db importers` subcommands —
+older builds only have `db create|migrate|refresh|data`, and the jobs fail with
+"unrecognized subcommand" against those. Both modes run the same image
+(`.Values.image`, or a per-job `image` override); the mode only changes the
+command.
+
+Two behaviours are specific to `trustd`:
+
+- The importer configurations travel in a Secret (`create-importers`,
+  `helm.sh/hook-delete-policy: ...,hook-succeeded`) rather than as a `psql`
+  argument, since the subcommand reads them from a file.
+- It cannot provision an application role that authenticates with RDS IAM:
+  `trustd db provision` always sets a password and never grants `rds_iam`.
+  Rendering fails if `.Values.database` uses IAM auth; `iamAuth: false` on
+  that block opts the application connection out. The *bootstrap* connection
+  (`.Values.createDatabase`) may still use IAM auth — trustd mints the token
+  itself, so no `rds-auth-token` init container is added in that mode.
+
+Regardless of the mode, `create-importers` runs as a `pre-install,pre-upgrade`
+hook (weight 40, after `migrate-database`) so the importers exist before the
+application starts.
+
 ## TLS configurator (`modules.tlsConfigurator`)
 
 The TLS configurator is an OpenShift-only module. It watches the cluster-wide

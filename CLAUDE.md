@@ -306,7 +306,7 @@ When `ccoRds.enabled` is true:
 
 When `ccoRds.enabled` is false or absent, behavior is unchanged — `database.password` is required and SSL mode uses the configured value.
 
-**Init jobs:** `migrate-database` runs `trustd db migrate`, which speaks RDS IAM auth natively. The `create-database` and `create-importers` jobs shell out to `psql`, which cannot mint an IAM token, so when the connection they make uses IAM auth the chart prepends an `rds-auth-token` init container that mints the token onto a shared in-memory volume; the job is then wrapped in `bash` so it can read that file into `PGPASSWORD`. That init container runs the operator image itself (it carries the `cmd/rds-auth-token` helper).
+**Init jobs:** `migrate-database` runs `trustd db migrate`, which speaks RDS IAM auth natively. The `create-database` and `create-importers` jobs shell out to `psql` **in the default `initialization.mode: psql`** (see *Database initialization mode* below; under `trustd` they behave like `migrate-database` and none of the token machinery below applies), which cannot mint an IAM token, so when the connection they make uses IAM auth the chart prepends an `rds-auth-token` init container which cannot mint an IAM token, so when the connection they make uses IAM auth the chart prepends an `rds-auth-token` init container that mints the token onto a shared in-memory volume; the job is then wrapped in `bash` so it can read that file into `PGPASSWORD`. That init container runs the operator image itself (it carries the `cmd/rds-auth-token` helper).
 
 **Where the helper image comes from (optional, configurable):** the chart resolves it from `ccoRds.tokenImage` first, falling back to `ccoRds.defaultTokenImage`, which the operator injects from the `RELATED_IMAGE_RDS_AUTH_TOKEN` environment variable via `overrideValues` in `watches.yaml`. Rendering fails only when a connection actually needs a token and both are empty.
 
@@ -343,6 +343,61 @@ Because the override always wins over the CR, the operator writes to `defaultTok
 ### RBAC
 
 The operator requires a ClusterRole with permissions on `cloudcredential.openshift.io/credentialsrequests` (create, delete, get, list, patch, update, watch). This is configured in `config/rbac/clusterrole.yaml` and bound via `config/rbac/clusterrolebinding_cco.yaml`.
+
+## Database initialization mode (`initialization.mode`)
+
+Ported from upstream `trustify-helm-charts` commit `b7cc03d` ("make trustd
+initialization opt-in"). `initialization.mode` picks how the two init hook jobs
+reach PostgreSQL:
+
+| mode | `create-database` | `create-importers` |
+| --- | --- | --- |
+| `psql` (**default**, unchanged behaviour) | `psql -f /etc/init-data/init.sql`, script in a ConfigMap | `psql -c` with the generated `INSERT`s |
+| `trustd` | `trustd db provision` | `trustd db importers --file`, JSON in a hook Secret |
+
+The mode is read through `trustification.initialization.mode`
+(`templates/helpers/_initialization.tpl`), which `fail`s on anything else — the
+`enum` in both values schemas is the second layer, and not the one that counts
+on a render path that skips schema validation.
+
+Things worth knowing before touching this:
+
+- **The default is `psql` and must stay a deliberate choice to change.**
+  `trustd db provision` / `db importers` are newer than the trustd in the
+  `appVersion` this chart pins (0.7.z has only `db create|migrate|refresh|data`);
+  pointing `trustd` mode at such an image fails at job runtime, not at render
+  time, so the chart cannot catch it.
+- **The image helper is deliberately not upstream's.** Upstream's
+  `trustification.initialization.image` falls back to
+  `docker.io/library/postgres:17.2` in `psql` mode, because its `values.yaml`
+  pinned that image on the two jobs. This chart never did — both jobs run the
+  product image, which carries `psql` *and* `trustd` — so the downstream helper
+  just delegates to `trustification.common.defaultImage`. Do not re-import the
+  community-image fallback: it would break disconnected installs.
+- **`trustd` mode cannot provision an RDS IAM application role.** The
+  subcommand always sets a password and never grants `rds_iam`; only the
+  `init.sql` path writes that grant. `create-database` therefore `fail`s when
+  `.Values.database` resolves to IAM auth under `trustd`. The *bootstrap*
+  connection may still use IAM (`createDatabase.iamAuth: true`) — trustd mints
+  the token itself, so that path gets `trustification.cco.rds.envVars` plus the
+  manual-mode CCO volumes, exactly like `migrate-database`, and **no**
+  `rds-auth-token` init container.
+- **Connection-pool env vars are set on the values, not appended.**
+  `trustification.postgres.envVars` already emits `TRUSTD_DB_MIN_CONN` by
+  itself under IAM auth, so `create-importers` overrides
+  `minimumConnections`/`maximumConnections` in the database dict rather than
+  appending a second pair of env vars (upstream appends, because its helper has
+  no IAM branch).
+- **`create-importers` moved from `post-install` to `pre-install` in both
+  modes**, so the importers exist before the application starts. Hook weight 40
+  still orders it after `migrate-database` (weight 20).
+
+Not ported from that commit: the Kind CI workflow, `hack/` scripts and the
+`tests.enabled` smoke-test hooks — they are upstream chart-testing
+infrastructure, and this chart already has `templates/tests/`. The chart
+version bump was skipped too; this chart's version tracks the product.
+
+Rendering tests: `test/e2e/initialization_helm_rendering_test.go`.
 
 ## TLS Configurator & Post-Quantum Cryptography (PQC)
 
