@@ -310,6 +310,19 @@ properties:
                 additionalProperties:
                   $ref: "urn:trustify:importer"
 
+  initialization:
+    type: object
+    additionalProperties: false
+    properties:
+      mode:
+        type: string
+        enum: [psql, trustd]
+        default: psql
+        description: |
+          Implementation for database and importer initialization. psql uses the
+          PostgreSQL client; trustd requires an application image with the
+          db provision and db importers commands.
+
   database:
     $ref: "#/definitions/PostgresConfig"
 
