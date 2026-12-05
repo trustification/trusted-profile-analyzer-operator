@@ -240,3 +240,39 @@ The operator is tested via:
 - **Dependencies**: The operator requires infrastructure components (PostgreSQL, Keycloak) deployed separately via the trustify-infrastructure Helm chart
 - **Reconcile Period**: Default is 1 minute, configurable per watch in `watches.yaml`
 - **Resource Requirements**: Server and Importer default to 1 CPU / 8Gi memory each
+
+## Open Decisions: trustd initialization port (upstream `b7cc03d`)
+
+The `initialization.mode` (`psql` | `trustd`) switch was ported from upstream
+`trustify-helm-charts` commit
+[`b7cc03d`](https://github.com/guacsec/trustify-helm-charts/commit/b7cc03d0925554b36bfc7032b0cf5d0574ca721b)
+onto `helm-charts/redhat-trusted-profile-analyzer` (helper
+`templates/helpers/_initialization.tpl`, both `init/` jobs, the new
+`init/create-importers/010-Secret.yaml`, and both values schemas). Default stays
+`psql`; the Kind CI machinery from that commit was deliberately not ported.
+
+Deviation from upstream: both modes resolve their image from `.Values.image`
+(the pinned `registry.redhat.io/rhtpa/rhtpa-rhel10@sha256:...`) rather than
+upstream's `docker.io/library/postgres:17.2`, so the productized chart never
+references a non-Red Hat registry. Per-job `image:` overrides still win.
+
+Two items left open:
+
+1. **The `pre-install` hook flip is riskier here than upstream.** Upstream
+   changed `modules.createImporters`' job from `post-install,pre-upgrade` to
+   `pre-install,pre-upgrade` (weight 40) so importers exist before the app
+   starts, and that change was carried over. Downstream chart defaults are
+   `createImporters.enabled: true` with `migrateDatabase.enabled: false`, so on
+   a fresh install the job can run before anything has created the `IMPORTER`
+   table: it then retries up to `backoffLimit: 1000` and blocks the install,
+   where `post-install` previously let the server come up first. The CRs in
+   `devel/` all enable `migrateDatabase` (weight 20), which orders correctly, so
+   only the bare chart defaults are exposed. Reverting that single annotation to
+   `post-install,pre-upgrade` is the fallback if this bites.
+2. **`Chart.yaml` was not bumped.** Upstream went 0.3.4 → 0.3.5; downstream
+   `version`/`appVersion` are product-tied (currently 3.0.1) and belong to the
+   release process, so they were left untouched.
+
+Before anyone sets `initialization.mode: trustd`, confirm the shipped RHTPA
+3.0.x image's `trustd` actually provides `db provision` and
+`db importers --file` — upstream's chart targets appVersion 0.4.13.
