@@ -5,7 +5,7 @@ go 1.27.4
 require (
 	github.com/aws/aws-sdk-go-v2/config v1.33.24
 	github.com/aws/aws-sdk-go-v2/feature/rds/auth v1.7.15
-	github.com/onsi/ginkgo/v2 v2.34.0
+	github.com/onsi/ginkgo/v2 v2.35.0
 	github.com/onsi/gomega v1.44.0
 	github.com/openshift/api v0.0.0-20261204184226-25a1772553f7
 	github.com/openshift/client-go v0.0.0-20261117110410-e591d492769c
