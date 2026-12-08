@@ -10,7 +10,7 @@ require (
 	github.com/openshift/api v0.0.0-20261207105703-485a6b53d986
 	github.com/openshift/client-go v0.0.0-20261117110410-e591d492769c
 	github.com/openshift/controller-runtime-common v0.0.0-20261026124434-bdfc411d93cd
-	github.com/openshift/library-go v0.0.0-20261125215858-1f32fc614278
+	github.com/openshift/library-go v0.0.0-20261204193326-b4b59726a7c4
 	github.com/operator-framework/helm-operator-plugins v0.9.1
 	github.com/santhosh-tekuri/jsonschema/v6 v6.0.3
 	github.com/stretchr/testify v1.12.1
