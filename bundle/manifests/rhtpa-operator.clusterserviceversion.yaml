@@ -270,7 +270,7 @@ spec:
                       - --metrics-bind-address=:8443
                       - --leader-elect
                       - --health-probe-bind-address=:8081
-                    image: registry.redhat.io/rhtpa/rhtpa-rhel10-operator@sha256:91a63fd77e267ec7e37a8ff5d7acab3ac7fa64ba5b0a1a11a05436648c537660
+                    image: registry.redhat.io/rhtpa/rhtpa-rhel10-operator@sha256:f9405b6e4c019429bbf2173f9999e1624eb37e17c99b5a07c6f73c6ce9577b43
                     livenessProbe:
                       httpGet:
                         path: /healthz
@@ -387,6 +387,6 @@ spec:
     name: Red Hat
     url: https://github.com/trustification/trusted-profile-analyzer-operator
   relatedImages:
-    - image: registry.redhat.io/rhtpa/rhtpa-rhel10-operator@sha256:91a63fd77e267ec7e37a8ff5d7acab3ac7fa64ba5b0a1a11a05436648c537660
+    - image: registry.redhat.io/rhtpa/rhtpa-rhel10-operator@sha256:f9405b6e4c019429bbf2173f9999e1624eb37e17c99b5a07c6f73c6ce9577b43
       name: manager
   version: 3.0.1
