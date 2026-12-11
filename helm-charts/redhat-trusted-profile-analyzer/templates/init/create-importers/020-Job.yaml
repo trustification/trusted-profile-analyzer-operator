@@ -1,4 +1,5 @@
 {{- if .Values.modules.createImporters.enabled }}
+{{- $native := eq (include "trustification.initialization.mode" .) "trustd" -}}
 {{- $mod := dict "root" . "name" "create-importers" "component" "database" "module" .Values.modules.createImporters -}}
 {{- $db := merge ( deepCopy (.Values.modules.createImporters.database | default dict ) ) (deepCopy .Values.database) -}}
 {{- $conn := dict "root" . "database" $db -}}
@@ -16,7 +17,9 @@ metadata:
     argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
     argocd.argoproj.io/sync-wave: "4"
     helm.sh/hook-weight: "40"
-    helm.sh/hook: "post-install,pre-upgrade"
+    {{- /* pre-install, so the importers exist before the application starts;
+           hook-weight 40 still orders it after migrate-database (weight 20). */}}
+    helm.sh/hook: "pre-install,pre-upgrade"
     helm.sh/hook-delete-policy: before-hook-creation
 
 spec:
@@ -37,19 +40,51 @@ spec:
       {{- include "trustification.application.pod" $mod | nindent 6 }}
 
       volumes:
+        {{- if $native }}
+        - name: init-data
+          secret:
+            secretName: {{ include "trustification.common.name" $mod }}
+        {{- /*
+          trustd mints the RDS token itself, so in manual (STS) mode the pod
+          only needs the CCO credential volumes, not the token init container.
+        */}}
+        {{- if $iamAuth }}
+        {{- include "trustification.cco.volumes" $mod | nindent 8 }}
+        {{- end }}
+        {{- else }}
         {{- include "trustification.cco.rds.tokenVolumes" $conn | nindent 8 }}
+        {{- end }}
         {{- include "trustification.application.extraVolumes" $mod | nindent 8 }}
 
+      {{- if not $native }}
       {{- with include "trustification.cco.rds.tokenInitContainer" $conn }}
       initContainers:
         {{- . | nindent 8 }}
       {{- end }}
+      {{- end }}
 
       containers:
         - name: job
-          {{- include "trustification.common.defaultImage" $mod | nindent 10 }}
+          {{- include "trustification.initialization.image" $mod | nindent 10 }}
           {{- include "trustification.application.container" $mod | nindent 10 }}
 
+          {{- if $native }}
+          env:
+            {{- /*
+              Seeding the importer table is sequential, so hold the pool to a
+              single connection rather than letting trustd open its default
+              eager fill — the explicit values also keep the pool override in
+              "trustification.postgres.envVars" from emitting a second
+              TRUSTD_DB_MIN_CONN.
+            */}}
+            {{- $initConn := dict "root" . "database" (merge (dict "minimumConnections" 1 "maximumConnections" 1) $db) }}
+            {{- include "trustification.postgres.envVars" $initConn | nindent 12 }}
+            {{- include "trustification.cco.rds.envVars" $initConn | nindent 12 }}
+            {{- if $iamAuth }}
+            {{- include "trustification.cco.envVars" $mod | nindent 12 }}
+            {{- end }}
+
+          {{- else }}
           env:
             {{- include "trustification.psql.envVars" $conn | nindent 12 }}
             {{- if $iamAuth }}
@@ -59,12 +94,29 @@ spec:
               value: |
                 {{- include "trustification.createImporters.sql" . | nindent 16 }}
             {{- end }}
+          {{- end }}
 
           volumeMounts:
+            {{- if $native }}
+            - mountPath: /etc/init-data
+              name: init-data
+              readOnly: true
+            {{- if $iamAuth }}
+            {{- include "trustification.cco.volumeMounts" $mod | nindent 12 }}
+            {{- end }}
+            {{- else }}
             {{- include "trustification.cco.rds.tokenVolumeMount" $conn | nindent 12 }}
+            {{- end }}
             {{- include "trustification.application.extraVolumeMounts" $mod | nindent 12 }}
 
-          {{- if $iamAuth }}
+          {{- if $native }}
+          command:
+            - trustd
+            - db
+            - importers
+            - --file
+            - /etc/init-data/importers.json
+          {{- else if $iamAuth }}
           {{- /*
             Only when this connection uses RDS IAM authentication: wrapped in a
             shell rather than exec'ing psql directly, so the token minted by the

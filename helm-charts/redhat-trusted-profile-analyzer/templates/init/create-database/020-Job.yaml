@@ -1,4 +1,5 @@
 {{- if .Values.modules.createDatabase.enabled }}
+{{- $native := eq (include "trustification.initialization.mode" .) "trustd" -}}
 {{- $mod := dict "root" . "name" "create-db" "component" "database" "module" .Values.modules.createDatabase -}}
 {{- /*
   Two distinct identities are involved here:
@@ -12,6 +13,16 @@
 {{- $adminConn := dict "root" . "database" $admin -}}
 {{- $adminIam := eq (include "trustification.cco.rds.isConnectionIamAuth" $adminConn) "true" -}}
 {{- $appIam := eq (include "trustification.cco.rds.isConnectionIamAuth" (dict "root" . "database" .Values.database)) "true" -}}
+{{- if and $native $appIam -}}
+{{- /*
+  `trustd db provision` always sets a password on the role it creates and
+  never grants `rds_iam`, so the application user it leaves behind cannot log
+  in with an IAM token. Only the psql path writes that grant (see the
+  init.sql ConfigMap), so refuse the combination rather than producing a role
+  the application cannot authenticate as.
+*/ -}}
+{{- fail "initialization.mode=trustd cannot provision an application role that uses RDS IAM authentication: keep initialization.mode=psql, or set `iamAuth: false` on `.Values.database`" -}}
+{{- end -}}
 kind: Job
 apiVersion: batch/v1
 metadata:
@@ -46,22 +57,54 @@ spec:
       {{- include "trustification.application.pod" $mod | nindent 6 }}
 
       volumes:
+        {{- if $native }}
+        {{- /*
+          trustd mints the RDS token itself, so the only thing the pod needs
+          in manual (STS) mode are the CCO credential volumes — the same ones
+          the migrate-database job mounts.
+        */}}
+        {{- if $adminIam }}
+        {{- include "trustification.cco.volumes" $mod | nindent 8 }}
+        {{- end }}
+        {{- else }}
         - name: init-data
           configMap:
             name: {{ include "trustification.common.name" $mod }}
         {{- include "trustification.cco.rds.tokenVolumes" $adminConn | nindent 8 }}
+        {{- end }}
         {{- include "trustification.application.extraVolumes" $mod | nindent 8 }}
 
+      {{- if not $native }}
       {{- with include "trustification.cco.rds.tokenInitContainer" $adminConn }}
       initContainers:
         {{- . | nindent 8 }}
       {{- end }}
+      {{- end }}
 
       containers:
         - name: job
-          {{- include "trustification.common.defaultImage" $mod | nindent 10 }}
+          {{- include "trustification.initialization.image" $mod | nindent 10 }}
           {{- include "trustification.application.container" $mod | nindent 10 }}
 
+          {{- if $native }}
+          env:
+            # connect using the `createDatabase` settings
+            {{- include "trustification.postgres.envVars" $adminConn | nindent 12 }}
+            {{- include "trustification.cco.rds.envVars" $adminConn | nindent 12 }}
+            {{- if $adminIam }}
+            {{- include "trustification.cco.envVars" $mod | nindent 12 }}
+            {{- end }}
+
+            # create a user with the `database` settings
+            - name: TRUSTD_DB_PROVISION_NAME
+              {{- include "trustification.common.envVarValue" .Values.database.name | nindent 14 }}
+            - name: TRUSTD_DB_PROVISION_USER
+              {{- include "trustification.common.envVarValue" .Values.database.username | nindent 14 }}
+            {{- /* `trustd db provision` requires a password; the IAM case is rejected above. */}}
+            - name: TRUSTD_DB_PROVISION_PASSWORD
+              {{- include "trustification.common.requiredEnvVarValue" (dict "value" .Values.database.password "msg" "Missing value for database password") | nindent 14 }}
+
+          {{- else }}
           env:
             # connect using the `createDatabase` settings
             {{- include "trustification.psql.envVars" ( dict "root" . "database" $admin ) | nindent 12 }}
@@ -75,14 +118,27 @@ spec:
             - name: DB_PASSWORD
               {{- include "trustification.common.envVarValue" .Values.database.password | nindent 14 }}
             {{- end }}
+          {{- end }}
 
           volumeMounts:
+            {{- if $native }}
+            {{- if $adminIam }}
+            {{- include "trustification.cco.volumeMounts" $mod | nindent 12 }}
+            {{- end }}
+            {{- else }}
             - mountPath: /etc/init-data
               name: init-data
+              readOnly: true
             {{- include "trustification.cco.rds.tokenVolumeMount" $adminConn | nindent 12 }}
+            {{- end }}
             {{- include "trustification.application.extraVolumeMounts" $mod | nindent 12 }}
 
-          {{- if $adminIam }}
+          {{- if $native }}
+          command:
+            - trustd
+            - db
+            - provision
+          {{- else if $adminIam }}
           {{- /*
             Only when the bootstrap connection uses RDS IAM authentication:
             wrapped in a shell rather than exec'ing psql directly, so the token
