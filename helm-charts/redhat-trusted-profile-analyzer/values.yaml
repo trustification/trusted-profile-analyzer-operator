@@ -19,6 +19,10 @@ tls: {}
 
 storage: {}
 
+# Applies to database creation and importer configuration jobs.
+initialization:
+  mode: psql  # psql (PostgreSQL client) or trustd (application image)
+
 database: {}
 
 openshift:
