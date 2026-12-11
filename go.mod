@@ -7,7 +7,7 @@ require (
 	github.com/aws/aws-sdk-go-v2/feature/rds/auth v1.7.16
 	github.com/onsi/ginkgo/v2 v2.36.0
 	github.com/onsi/gomega v1.45.0
-	github.com/openshift/api v0.0.0-20261209220216-4ba1742dd493
+	github.com/openshift/api v0.0.0-20261210110145-59b83f3b60a7
 	github.com/openshift/client-go v0.0.0-20261117110410-e591d492769c
 	github.com/openshift/controller-runtime-common v0.0.0-20261026124434-bdfc411d93cd
 	github.com/openshift/library-go v0.0.0-20261204193326-b4b59726a7c4
