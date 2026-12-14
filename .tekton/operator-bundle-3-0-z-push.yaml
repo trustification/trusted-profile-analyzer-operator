@@ -18,7 +18,7 @@ metadata:
 spec:
   params:
   - name: version
-    value: "v3.0.1"
+    value: "v3.0.2"
   - name: version-postfix-qe
     value: "-rc"
   - name: git-url
