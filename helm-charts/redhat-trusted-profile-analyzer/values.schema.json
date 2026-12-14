@@ -386,6 +386,21 @@
         }
       }
     },
+    "initialization": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": [
+            "psql",
+            "trustd"
+          ],
+          "default": "psql",
+          "description": "Implementation for database and importer initialization. psql uses the\nPostgreSQL client; trustd requires an application image with the\ndb provision and db importers commands.\n"
+        }
+      }
+    },
     "database": {
       "$ref": "#/definitions/PostgresConfig"
     },

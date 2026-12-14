@@ -1,4 +1,5 @@
 {{- if .Values.modules.createImporters.enabled }}
+{{- $native := eq (include "trustification.initialization.mode" .) "trustd" -}}
 {{- $mod := dict "root" . "name" "create-importers" "component" "database" "module" .Values.modules.createImporters -}}
 kind: Job
 apiVersion: batch/v1
@@ -13,7 +14,7 @@ metadata:
     argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
     argocd.argoproj.io/sync-wave: "4"
     helm.sh/hook-weight: "40"
-    helm.sh/hook: "post-install,pre-upgrade"
+    helm.sh/hook: "pre-install,pre-upgrade"
     helm.sh/hook-delete-policy: before-hook-creation
 
 spec:
@@ -34,19 +35,51 @@ spec:
       {{- include "trustification.application.pod" $mod | nindent 6 }}
 
       volumes:
+        {{- if $native }}
+        - name: init-data
+          secret:
+            secretName: {{ include "trustification.common.name" $mod }}
+        {{- end }}
         {{- include "trustification.application.extraVolumes" $mod | nindent 8 }}
 
       containers:
         - name: job
-          {{- include "trustification.common.defaultImage" $mod | nindent 10 }}
+          {{- include "trustification.initialization.image" $mod | nindent 10 }}
           {{- include "trustification.application.container" $mod | nindent 10 }}
 
+          {{- if $native }}
+          env:
+            {{- $database := merge (deepCopy (.Values.modules.createImporters.database | default dict)) (deepCopy .Values.database) }}
+            {{- include "trustification.postgres.envVars" (dict "root" . "database" (omit $database "minimumConnections" "maximumConnections")) | nindent 12 }}
+            # Importer configuration is sequential and only needs one connection.
+            - name: TRUSTD_DB_MIN_CONN
+              value: "1"
+            - name: TRUSTD_DB_MAX_CONN
+              value: "1"
+
+          {{- else }}
           env:
             {{- include "trustification.psql.envVars" ( dict "root" . "database" ( merge ( deepCopy (.Values.modules.createImporters.database | default dict ) ) (deepCopy .Values.database) ) ) | nindent 12 }}
 
+          {{- end }}
+
           volumeMounts:
+            {{- if $native }}
+            - mountPath: /etc/init-data
+              name: init-data
+              readOnly: true
+            {{- end }}
             {{- include "trustification.application.extraVolumeMounts" $mod | nindent 12 }}
 
+          {{- if $native }}
+          command:
+            - trustd
+            - db
+            - importers
+            - --file
+            - /etc/init-data/importers.json
+
+          {{- else }}
           command:
             - psql
             - -v
@@ -64,5 +97,7 @@ spec:
                 configuration=EXCLUDED.configuration
               ;
               {{ end }}
+
+          {{- end }}
 
 {{- end }}
