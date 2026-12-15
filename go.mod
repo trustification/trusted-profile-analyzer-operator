@@ -8,7 +8,7 @@ require (
 	github.com/onsi/ginkgo/v2 v2.36.0
 	github.com/onsi/gomega v1.45.0
 	github.com/openshift/api v0.0.0-20261212112708-0310bd2fdb3b
-	github.com/openshift/client-go v0.0.0-20261117110410-e591d492769c
+	github.com/openshift/client-go v0.0.0-20261214180137-7b67c2ff1549
 	github.com/openshift/controller-runtime-common v0.0.0-20261026124434-bdfc411d93cd
 	github.com/openshift/library-go v0.0.0-20261204193326-b4b59726a7c4
 	github.com/operator-framework/helm-operator-plugins v0.9.1
