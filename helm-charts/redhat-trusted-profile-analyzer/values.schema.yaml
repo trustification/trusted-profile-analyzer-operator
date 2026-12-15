@@ -502,15 +502,26 @@ properties:
   database:
     $ref: "#/definitions/PostgresConfig"
 
+  # `createDatabase`/`migrateDatabase` are merged over `database` by the jobs
+  # (see templates/init/create-database/020-Job.yaml), so the connection
+  # fields appear at this level and not only under `.database`. `password`
+  # here is the bootstrap/admin credential, which is why it is pinned to
+  # SecretValueRef just like `database.password`. These objects stay open
+  # (no additionalProperties: false) -- only the credential is constrained.
+
   createDatabase:
     type: object
     properties:
+      password:
+        $ref: "#/definitions/SecretValueRef"
       database:
         $ref: "#/definitions/PostgresConfig"
 
   migrateDatabase:
     type: object
     properties:
+      password:
+        $ref: "#/definitions/SecretValueRef"
       database:
         $ref: "#/definitions/PostgresConfig"
 
@@ -845,6 +856,8 @@ definitions:
         default: true
 
       clients:
+        additionalProperties:
+          $ref: "#/definitions/OidcAnyClient"
         properties:
           frontend:
             description: |
@@ -854,6 +867,12 @@ definitions:
             description: |
               OIDC client configuration for the backend.
             $ref: "#/definitions/OidcSecretClient"
+          cli:
+            description: |
+              OIDC client configuration for the CLI. Shipped in the chart
+              defaults, so it is named here rather than falling through to
+              additionalProperties.
+            $ref: "#/definitions/OidcAnyClient"
 
           testing-user:
             description: |
@@ -893,7 +912,65 @@ definitions:
           - clientSecret
         properties:
           clientSecret:
-            $ref: "#/definitions/ValueOrRef"
+            $ref: "#/definitions/SecretValueRef"
+
+  # Any other client name. `oidc.clients` is an open map -- the chart reads
+  # `cli` from its own defaults and a deployment may add more -- so without
+  # this the credential in an unlisted client would go unvalidated entirely.
+  # It does not require `clientSecret` (a public client has none), it only
+  # constrains the value when one is given.
+  OidcAnyClient:
+    allOf:
+      - $ref: "#/definitions/OidcClient"
+      - type: object
+        properties:
+          scopes:
+            type: string
+          clientSecret:
+            $ref: "#/definitions/SecretValueRef"
+
+  SecretValueRef:
+    description: |
+      A credential. Accepts only a reference to a key in a `Secret` in the
+      release namespace -- never an inline literal, and never a ConfigMap.
+
+      The CR spec is readable by anyone holding `view` on the namespace (OLM
+      aggregates the owned CRD into the built-in admin/edit/view roles), so an
+      inline credential here leaks to users who cannot read Secrets at all.
+      The `secretKeyRef` indirection keeps the value behind Secret RBAC.
+
+      This deliberately spells out `secretKeyRef` instead of referring to
+      `urn:k8s:v1.29.0:EnvVarSource`: an unregistered URN degrades to a
+      permissive `true` schema in a standalone `helm install`, which would
+      silently drop the restriction, and `EnvVarSource` would additionally
+      admit `configMapKeyRef` and `fieldRef` -- neither of which protects a
+      credential.
+    oneOf:
+      - type: "null"
+      - type: object
+        additionalProperties: false
+        required:
+          - valueFrom
+        properties:
+          valueFrom:
+            type: object
+            additionalProperties: false
+            required:
+              - secretKeyRef
+            properties:
+              secretKeyRef:
+                type: object
+                additionalProperties: false
+                required:
+                  - name
+                  - key
+                properties:
+                  name:
+                    type: string
+                    description: The name of the secret
+                  key:
+                    type: string
+                    description: The name of the key inside the secret
 
   ValueOrRef:
     description: |
@@ -1071,7 +1148,7 @@ definitions:
       username:
         $ref: "#/definitions/ValueOrRef"
       password:
-        $ref: "#/definitions/ValueOrRef"
+        $ref: "#/definitions/SecretValueRef"
       sslMode:
         $ref: "#/definitions/PostgresSslMode"
       minimumConnections:
@@ -1182,7 +1259,7 @@ definitions:
         description: |
           OIDC client ID for EI service authentication.
       clientSecret:
-        $ref: "#/definitions/ValueOrRef"
+        $ref: "#/definitions/SecretValueRef"
         description: |
           OIDC client secret for EI service authentication.
       issuerUrl:

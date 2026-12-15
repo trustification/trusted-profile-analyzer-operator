@@ -46,7 +46,11 @@ spec:
       frontend:
         clientId: test-frontend
       cli:
-        clientSecret: test-secret
+        clientSecret:
+          valueFrom:
+            secretKeyRef:
+              name: rhtpa-test-oidc
+              key: cli-secret
   database:
     host: testdb.cluster-xyz.us-east-1.rds.amazonaws.com
     name: testdb

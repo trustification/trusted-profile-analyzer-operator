@@ -179,6 +179,80 @@ func TestUnregisteredURNsDegradeGracefully(t *testing.T) {
 	}
 }
 
+// Credentials must never be settable as an inline literal in the CR spec.
+// OLM aggregates the owned CRD into the built-in admin/edit/view roles, so a
+// literal here is readable by a user who holds only `view` on the namespace
+// and cannot read Secrets at all. The schema is the only control -- a Helm
+// operator has no admission webhook to fall back on.
+func TestInlineCredentialsAreRejected(t *testing.T) {
+	restoreResolver(t)
+	if _, err := Register(); err != nil {
+		t.Fatalf("Register: %v", err)
+	}
+
+	secretRef := map[string]any{
+		"valueFrom": map[string]any{
+			"secretKeyRef": map[string]any{"name": "creds", "key": "password"},
+		},
+	}
+
+	for _, tc := range []struct {
+		name  string
+		field string
+		set   func(spec map[string]any, v any)
+	}{
+		{"database.password", "password", func(s map[string]any, v any) {
+			s["database"].(map[string]any)["password"] = v
+		}},
+		{"createDatabase.password", "password", func(s map[string]any, v any) {
+			s["createDatabase"] = map[string]any{"name": "postgres", "username": "postgres", "password": v}
+		}},
+		{"migrateDatabase.password", "password", func(s map[string]any, v any) {
+			s["migrateDatabase"] = map[string]any{"username": "postgres", "password": v}
+		}},
+		{"oidc.clients.cli.clientSecret", "clientSecret", func(s map[string]any, v any) {
+			s["oidc"] = map[string]any{"clients": map[string]any{
+				"cli": map[string]any{"clientSecret": v},
+			}}
+		}},
+		{"exploitIntelligence.oidc.clientSecret", "clientSecret", func(s map[string]any, v any) {
+			s["exploitIntelligence"] = map[string]any{"oidc": map[string]any{
+				"clientId":     "ei",
+				"clientSecret": v,
+				"issuerUrl":    "https://sso.example.com/realms/trustify",
+			}}
+		}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			// A Secret reference is the supported form and must pass.
+			if err := validateChart(t, func(spec map[string]any) {
+				tc.set(spec, secretRef)
+			}); err != nil {
+				t.Fatalf("secretKeyRef form rejected: %v", err)
+			}
+			// An inline literal must not.
+			err := validateChart(t, func(spec map[string]any) {
+				tc.set(spec, "hunter2")
+			})
+			if err == nil {
+				t.Fatalf("inline literal accepted for %s", tc.name)
+			}
+			if !strings.Contains(err.Error(), tc.field) {
+				t.Errorf("rejected, but not for %s: %v", tc.field, err)
+			}
+			// A ConfigMap reference protects nothing and must not pass either.
+			err = validateChart(t, func(spec map[string]any) {
+				tc.set(spec, map[string]any{"valueFrom": map[string]any{
+					"configMapKeyRef": map[string]any{"name": "cm", "key": "password"},
+				}})
+			})
+			if err == nil {
+				t.Fatalf("configMapKeyRef accepted for %s", tc.name)
+			}
+		})
+	}
+}
+
 type errUnresolved string
 
 func (e errUnresolved) Error() string { return "unresolved: " + string(e) }

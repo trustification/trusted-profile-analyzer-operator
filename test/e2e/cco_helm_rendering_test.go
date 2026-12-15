@@ -57,7 +57,7 @@ func testDatabaseValues() map[string]interface{} {
 		fieldHost:     "postgres.test.svc",
 		fieldName:     "testdb",
 		fieldUsername: "testuser",
-		fieldPassword: "testpass",
+		fieldPassword: secretRefValue("rhtpa-test-db", "password"),
 	}
 }
 
@@ -1156,7 +1156,7 @@ func TestHelmRenderCreateDbAdminIamOptOut(t *testing.T) {
 	chartPath := getChartPath(t)
 	values := enablePsqlJobs(awsRdsValues(), map[string]interface{}{
 		fieldUsername: "postgres",
-		fieldPassword: "adminpass",
+		fieldPassword: secretRefValue("rhtpa-test-db", "admin-password"),
 		"iamAuth":     false,
 	})
 	docs := splitYAMLDocs(renderHelmChart(t, chartPath, values))

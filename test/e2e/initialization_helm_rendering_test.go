@@ -42,7 +42,10 @@ const (
 	// from the application connection in testDatabaseValues.
 	testAdminDatabase = "postgres"
 	testAdminUser     = "admin"
-	testAdminPassword = "adminpass"
+	// The bootstrap credential is a Secret reference, not a literal: the
+	// chart schema rejects an inline password (see SecretValueRef).
+	testAdminSecret    = "rhtpa-test-db"
+	testAdminSecretKey = "admin-password"
 )
 
 // testAdminValues is the top-level `createDatabase` block: the bootstrap
@@ -51,7 +54,7 @@ func testAdminValues() map[string]interface{} {
 	return map[string]interface{}{
 		fieldName:     testAdminDatabase,
 		fieldUsername: testAdminUser,
-		fieldPassword: testAdminPassword,
+		fieldPassword: secretRefValue(testAdminSecret, testAdminSecretKey),
 	}
 }
 

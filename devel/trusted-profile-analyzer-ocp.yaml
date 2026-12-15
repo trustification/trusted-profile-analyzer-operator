@@ -15,13 +15,20 @@ spec:
           name: infrastructure-postgresql
           key: postgres-password
     username: postgres
-  database: {
-    host: infrastructure-postgresql,
-    port: "5432",
-    name: trustify,
-    username: trustify,
-    password: trustify1234
-  }
+  database:
+    host: infrastructure-postgresql
+    port: "5432"
+    name: trustify
+    username: trustify
+    # Credentials must come from a Secret -- the CR spec is readable by anyone
+    # holding `view` on the namespace. Create it first:
+    #   oc create secret generic rhtpa-database-credentials \
+    #     --from-literal=password=trustify1234 -n trustify
+    password:
+      valueFrom:
+        secretKeyRef:
+          name: rhtpa-database-credentials
+          key: password
   migrateDatabase:
     username: postgres
     password:

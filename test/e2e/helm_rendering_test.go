@@ -56,7 +56,7 @@ func minimalValues() map[string]interface{} {
 			fieldHost:     "postgres",
 			fieldName:     testTrustify,
 			fieldUsername: testTrustify,
-			fieldPassword: testTrustify,
+			fieldPassword: secretRefValue("rhtpa-test-db", "password"),
 		},
 		fieldStorage: map[string]interface{}{
 			"type": "filesystem",
@@ -236,7 +236,7 @@ func TestHelmChartRenderWithOIDCConfig(t *testing.T) {
 				"clientId": "test-frontend",
 			},
 			"cli": map[string]interface{}{
-				"clientSecret": "test-secret",
+				"clientSecret": secretRefValue("rhtpa-test-oidc", "cli-secret"),
 			},
 		},
 	}
