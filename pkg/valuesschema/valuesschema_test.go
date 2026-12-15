@@ -30,6 +30,18 @@ import (
 
 const chartDir = "../../helm-charts/redhat-trusted-profile-analyzer"
 
+const (
+	// keyName is the `name` key of a core/v1 secretKeyRef / configMapKeyRef.
+	keyName = "name"
+	// postgresRole is the stock PostgreSQL superuser, used as both the
+	// database name and the username in the bootstrap fixtures below.
+	postgresRole = "postgres"
+	// fieldClientSecret is the OIDC credential field asserted on.
+	fieldClientSecret = "clientSecret"
+	// fieldPassword is the database credential field asserted on.
+	fieldPassword = "password"
+)
+
 // restoreResolver puts Helm's package-level resolver back after a test that
 // swaps it, so ordering between tests cannot leak.
 func restoreResolver(t *testing.T) {
@@ -192,7 +204,7 @@ func TestInlineCredentialsAreRejected(t *testing.T) {
 
 	secretRef := map[string]any{
 		"valueFrom": map[string]any{
-			"secretKeyRef": map[string]any{"name": "creds", "key": "password"},
+			"secretKeyRef": map[string]any{keyName: "creds", "key": fieldPassword},
 		},
 	}
 
@@ -201,25 +213,25 @@ func TestInlineCredentialsAreRejected(t *testing.T) {
 		field string
 		set   func(spec map[string]any, v any)
 	}{
-		{"database.password", "password", func(s map[string]any, v any) {
-			s["database"].(map[string]any)["password"] = v
+		{"database.password", fieldPassword, func(s map[string]any, v any) {
+			s["database"].(map[string]any)[fieldPassword] = v
 		}},
-		{"createDatabase.password", "password", func(s map[string]any, v any) {
-			s["createDatabase"] = map[string]any{"name": "postgres", "username": "postgres", "password": v}
+		{"createDatabase.password", fieldPassword, func(s map[string]any, v any) {
+			s["createDatabase"] = map[string]any{keyName: postgresRole, "username": postgresRole, fieldPassword: v}
 		}},
-		{"migrateDatabase.password", "password", func(s map[string]any, v any) {
-			s["migrateDatabase"] = map[string]any{"username": "postgres", "password": v}
+		{"migrateDatabase.password", fieldPassword, func(s map[string]any, v any) {
+			s["migrateDatabase"] = map[string]any{"username": postgresRole, fieldPassword: v}
 		}},
-		{"oidc.clients.cli.clientSecret", "clientSecret", func(s map[string]any, v any) {
+		{"oidc.clients.cli.clientSecret", fieldClientSecret, func(s map[string]any, v any) {
 			s["oidc"] = map[string]any{"clients": map[string]any{
-				"cli": map[string]any{"clientSecret": v},
+				"cli": map[string]any{fieldClientSecret: v},
 			}}
 		}},
-		{"exploitIntelligence.oidc.clientSecret", "clientSecret", func(s map[string]any, v any) {
+		{"exploitIntelligence.oidc.clientSecret", fieldClientSecret, func(s map[string]any, v any) {
 			s["exploitIntelligence"] = map[string]any{"oidc": map[string]any{
-				"clientId":     "ei",
-				"clientSecret": v,
-				"issuerUrl":    "https://sso.example.com/realms/trustify",
+				"clientId":        "ei",
+				fieldClientSecret: v,
+				"issuerUrl":       "https://sso.example.com/realms/trustify",
 			}}
 		}},
 	} {
@@ -243,7 +255,7 @@ func TestInlineCredentialsAreRejected(t *testing.T) {
 			// A ConfigMap reference protects nothing and must not pass either.
 			err = validateChart(t, func(spec map[string]any) {
 				tc.set(spec, map[string]any{"valueFrom": map[string]any{
-					"configMapKeyRef": map[string]any{"name": "cm", "key": "password"},
+					"configMapKeyRef": map[string]any{keyName: "cm", "key": fieldPassword},
 				}})
 			})
 			if err == nil {
