@@ -3,7 +3,7 @@ partOf: trustify
 replicas: 1
 
 image:
-  fullName: registry.redhat.io/rhtpa/rhtpa-rhel10@sha256:1629369bfd71515ce88635bedda22fd0cd8f55bd68c3356a5b30abf9d6c06218
+  fullName: registry.redhat.io/rhtpa/rhtpa-rhel10@sha256:d6fa068512a6f32455c3c0acb26ce1eb4a186f6000c4492f92254e75498ebf13
   pullPolicy: IfNotPresent
 
 rust: {}
@@ -19,19 +19,8 @@ tls: {}
 
 storage: {}
 
-# How the create-database and create-importers jobs talk to PostgreSQL.
-#
-#   psql    the jobs run the `psql` client (the default, unchanged behaviour)
-#   trustd  the jobs run `trustd db provision` / `trustd db importers`, so no
-#           PostgreSQL client is needed in the image
-#
-# `trustd` requires an operand image that carries those two subcommands; older
-# builds only have `trustd db create|migrate|refresh|data`. It also cannot
-# provision an application role that authenticates with RDS IAM (it always
-# sets a password and does not grant `rds_iam`), so create-database refuses to
-# render in that combination.
 initialization:
-  mode: psql
+  mode: trustd
 
 # Every database block (`database`, `createDatabase`,
 # `modules.createImporters.database`) accepts `iamAuth`, which overrides
