@@ -457,7 +457,18 @@ func baseChartValuesForRenderTest() map[string]interface{} {
 			"host":     "postgres.example.com",
 			"name":     "trustify",
 			"username": "trustify",
-			"password": "test-only-placeholder",
+			// The chart schema rejects an inline credential: the CR spec is
+			// readable by anyone holding `view` on the namespace. The Secret
+			// need not exist to render -- the `valueFrom` block is passed
+			// straight through into the container env.
+			"password": map[string]interface{}{
+				"valueFrom": map[string]interface{}{
+					"secretKeyRef": map[string]interface{}{
+						"name": "rhtpa-test-db",
+						"key":  "password",
+					},
+				},
+			},
 		},
 		"storage": map[string]interface{}{
 			"type": "filesystem",

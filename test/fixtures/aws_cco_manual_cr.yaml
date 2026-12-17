@@ -43,12 +43,20 @@ spec:
       frontend:
         clientId: test-frontend
       cli:
-        clientSecret: test-secret
+        clientSecret:
+          valueFrom:
+            secretKeyRef:
+              name: rhtpa-test-oidc
+              key: cli-secret
   database:
     host: postgres.test.svc
     name: testdb
     username: testuser
-    password: testpass
+    password:
+      valueFrom:
+        secretKeyRef:
+          name: rhtpa-test-db
+          key: password
   metrics:
     enabled: false
   tracing:

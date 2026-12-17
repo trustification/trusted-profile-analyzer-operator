@@ -8,6 +8,43 @@
   rm tls.crt
 ```
 
+# Credentials must come from a Secret
+
+The chart schema rejects an inline literal for every credential in the CR:
+
+- `database.password`
+- `createDatabase.password`, `migrateDatabase.password`
+- `oidc.clients.*.clientSecret`
+- `exploitIntelligence.oidc.clientSecret`
+
+Each takes only a `valueFrom.secretKeyRef`:
+
+```yaml
+  password:
+    valueFrom:
+      secretKeyRef:
+        name: rhtpa-database-credentials
+        key: password
+```
+
+The reason is OLM role aggregation. The owned CRD is aggregated into the built-in
+`admin`/`edit`/`view` ClusterRoles, so `kubectl get trustedprofileanalyzer -n <ns>`
+returns the whole spec to anyone holding plain `view` on the namespace — including
+users who cannot read Secrets there. A literal in the spec leaks the database account
+and the Keycloak client credentials to them; the `secretKeyRef` indirection keeps the
+value behind Secret RBAC. The reference is name-only and always resolves in the CR's
+own namespace.
+
+The sample CRs in this directory expect:
+
+```console
+  oc create secret generic rhtpa-database-credentials \
+    --from-literal=password=trustify1234 -n trustify
+```
+
+`storage.accessKey` / `storage.secretKey` are *not* covered by this restriction yet —
+they still accept a literal.
+
 # Ingress trust anchor (OCP)
 
 On a cluster whose default ingress certificate is self-signed, the Keycloak route
@@ -142,7 +179,8 @@ The pre-CCO configuration contract is unchanged:
   yourself (literal values or your own `valueFrom` secret reference); they are rendered
   into `TRUSTD_S3_ACCESS_KEY` / `TRUSTD_S3_SECRET_KEY` as before.
 - `database.password` is still required — omitting it fails the render with
-  `Missing value for database password`.
+  `Missing value for database password`. It must be a Secret reference; see
+  [Credentials must come from a Secret](#credentials-must-come-from-a-secret).
 - `TRUSTD_DB_SSLMODE` follows `database.sslMode` (default `allow`); it is **not** forced
   to `require`.
 

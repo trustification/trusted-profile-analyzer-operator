@@ -30,6 +30,18 @@ import (
 
 const chartDir = "../../helm-charts/redhat-trusted-profile-analyzer"
 
+const (
+	// keyName is the `name` key of a core/v1 secretKeyRef / configMapKeyRef.
+	keyName = "name"
+	// postgresRole is the stock PostgreSQL superuser, used as both the
+	// database name and the username in the bootstrap fixtures below.
+	postgresRole = "postgres"
+	// fieldClientSecret is the OIDC credential field asserted on.
+	fieldClientSecret = "clientSecret"
+	// fieldPassword is the database credential field asserted on.
+	fieldPassword = "password"
+)
+
 // restoreResolver puts Helm's package-level resolver back after a test that
 // swaps it, so ordering between tests cannot leak.
 func restoreResolver(t *testing.T) {
@@ -176,6 +188,80 @@ func TestUnregisteredURNsDegradeGracefully(t *testing.T) {
 	}
 	if err := validateChart(t, nil); err != nil {
 		t.Fatalf("valid CR rejected with no resolver registered: %v", err)
+	}
+}
+
+// Credentials must never be settable as an inline literal in the CR spec.
+// OLM aggregates the owned CRD into the built-in admin/edit/view roles, so a
+// literal here is readable by a user who holds only `view` on the namespace
+// and cannot read Secrets at all. The schema is the only control -- a Helm
+// operator has no admission webhook to fall back on.
+func TestInlineCredentialsAreRejected(t *testing.T) {
+	restoreResolver(t)
+	if _, err := Register(); err != nil {
+		t.Fatalf("Register: %v", err)
+	}
+
+	secretRef := map[string]any{
+		"valueFrom": map[string]any{
+			"secretKeyRef": map[string]any{keyName: "creds", "key": fieldPassword},
+		},
+	}
+
+	for _, tc := range []struct {
+		name  string
+		field string
+		set   func(spec map[string]any, v any)
+	}{
+		{"database.password", fieldPassword, func(s map[string]any, v any) {
+			s["database"].(map[string]any)[fieldPassword] = v
+		}},
+		{"createDatabase.password", fieldPassword, func(s map[string]any, v any) {
+			s["createDatabase"] = map[string]any{keyName: postgresRole, "username": postgresRole, fieldPassword: v}
+		}},
+		{"migrateDatabase.password", fieldPassword, func(s map[string]any, v any) {
+			s["migrateDatabase"] = map[string]any{"username": postgresRole, fieldPassword: v}
+		}},
+		{"oidc.clients.cli.clientSecret", fieldClientSecret, func(s map[string]any, v any) {
+			s["oidc"] = map[string]any{"clients": map[string]any{
+				"cli": map[string]any{fieldClientSecret: v},
+			}}
+		}},
+		{"exploitIntelligence.oidc.clientSecret", fieldClientSecret, func(s map[string]any, v any) {
+			s["exploitIntelligence"] = map[string]any{"oidc": map[string]any{
+				"clientId":        "ei",
+				fieldClientSecret: v,
+				"issuerUrl":       "https://sso.example.com/realms/trustify",
+			}}
+		}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			// A Secret reference is the supported form and must pass.
+			if err := validateChart(t, func(spec map[string]any) {
+				tc.set(spec, secretRef)
+			}); err != nil {
+				t.Fatalf("secretKeyRef form rejected: %v", err)
+			}
+			// An inline literal must not.
+			err := validateChart(t, func(spec map[string]any) {
+				tc.set(spec, "hunter2")
+			})
+			if err == nil {
+				t.Fatalf("inline literal accepted for %s", tc.name)
+			}
+			if !strings.Contains(err.Error(), tc.field) {
+				t.Errorf("rejected, but not for %s: %v", tc.field, err)
+			}
+			// A ConfigMap reference protects nothing and must not pass either.
+			err = validateChart(t, func(spec map[string]any) {
+				tc.set(spec, map[string]any{"valueFrom": map[string]any{
+					"configMapKeyRef": map[string]any{keyName: "cm", "key": fieldPassword},
+				}})
+			})
+			if err == nil {
+				t.Fatalf("configMapKeyRef accepted for %s", tc.name)
+			}
+		})
 	}
 }
 

@@ -20,11 +20,19 @@ spec:
     port: "5432"
     name: trustify
     username: trustify
-    password: trustify1234
+    password:
+      valueFrom:
+        secretKeyRef:
+          name: rhtpa-e2e-db
+          key: password
 
   migrateDatabase:
     username: trustify
-    password: trustify1234
+    password:
+      valueFrom:
+        secretKeyRef:
+          name: rhtpa-e2e-db
+          key: password
 
   storage:
     type: filesystem
@@ -36,7 +44,11 @@ spec:
       frontend:
         clientId: frontend
       cli:
-        clientSecret: e2e-test-secret
+        clientSecret:
+          valueFrom:
+            secretKeyRef:
+              name: rhtpa-e2e-oidc
+              key: cli-secret
 
   ingress:
     enabled: true

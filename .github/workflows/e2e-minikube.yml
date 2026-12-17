@@ -20,6 +20,13 @@ jobs:
     timeout-minutes: 30
     env:
       APP_IMAGE: quay.io/redhat-user-workloads/trusted-content-tenant/rhtpa-product-0-7-z:v3.2.0-rc
+      # Throwaway credentials for the ephemeral in-cluster Postgres and
+      # Keycloak. The CR cannot carry them inline -- the chart schema only
+      # accepts a secretKeyRef for credentials -- so they are defined once
+      # here and written into Secrets that e2e-minikube-cr.yaml points at.
+      DB_PASSWORD: trustify1234
+      DB_POSTGRES_PASSWORD: postgres123
+      OIDC_CLI_SECRET: e2e-test-secret
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -64,12 +71,22 @@ jobs:
           helm repo update
           helm install postgresql bitnami/postgresql \
             --namespace e2e-test \
-            --set auth.postgresPassword=postgres123 \
+            --set auth.postgresPassword="${DB_POSTGRES_PASSWORD}" \
             --set auth.username=trustify \
-            --set auth.password=trustify1234 \
+            --set auth.password="${DB_PASSWORD}" \
             --set auth.database=trustify \
             --set primary.persistence.enabled=false \
             --wait --timeout 5m
+
+      - name: Create application credential Secrets
+        run: |
+          # The CR references these by name; the chart schema forbids inline
+          # credentials, so without them the server pod would never start
+          # (CreateContainerConfigError on the missing secretKeyRef).
+          kubectl -n e2e-test create secret generic rhtpa-e2e-db \
+            --from-literal=password="${DB_PASSWORD}"
+          kubectl -n e2e-test create secret generic rhtpa-e2e-oidc \
+            --from-literal=cli-secret="${OIDC_CLI_SECRET}"
 
       - name: Deploy Keycloak
         run: |
@@ -113,7 +130,7 @@ jobs:
                       - name: TRUSTD_DB_USER
                         value: trustify
                       - name: TRUSTD_DB_PASSWORD
-                        value: trustify1234
+                        value: "${DB_PASSWORD}"
                       - name: TRUSTD_DB_SSLMODE
                         value: allow
                       - name: TRUSTD_STORAGE_STRATEGY

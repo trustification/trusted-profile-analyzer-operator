@@ -15,7 +15,12 @@ database:
   port: "5432"
   name: trustify
   username: trustify
-  password: trustify1234
+  # Credentials must come from a Secret -- see devel/README.md.
+  password:
+    valueFrom:
+      secretKeyRef:
+        name: rhtpa-database-credentials
+        key: password
 
 createDatabase:
   name: postgres

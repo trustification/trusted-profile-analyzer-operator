@@ -582,16 +582,24 @@
       "$ref": "#/definitions/PostgresConfig"
     },
     "createDatabase": {
+      "description": "Merged over `database` by the create-database job (see\ntemplates/init/create-database/020-Job.yaml), so the connection fields\nappear at this level and not only under `.database`. `password` here is\nthe bootstrap/admin credential, which is why it is pinned to\nSecretValueRef just like `database.password`. The object stays open --\nonly the credential is constrained.\n",
       "type": "object",
       "properties": {
+        "password": {
+          "$ref": "#/definitions/SecretValueRef"
+        },
         "database": {
           "$ref": "#/definitions/PostgresConfig"
         }
       }
     },
     "migrateDatabase": {
+      "description": "Merged over `database` by the migrate-database job, so the connection\nfields appear at this level and not only under `.database`. `password`\nhere is the bootstrap/admin credential, which is why it is pinned to\nSecretValueRef just like `database.password`. The object stays open --\nonly the credential is constrained.\n",
       "type": "object",
       "properties": {
+        "password": {
+          "$ref": "#/definitions/SecretValueRef"
+        },
         "database": {
           "$ref": "#/definitions/PostgresConfig"
         }
@@ -1024,6 +1032,9 @@
           "default": true
         },
         "clients": {
+          "additionalProperties": {
+            "$ref": "#/definitions/OidcAnyClient"
+          },
           "properties": {
             "frontend": {
               "description": "OIDC client configuration for the frontend/SPoG.\n",
@@ -1032,6 +1043,10 @@
             "walker": {
               "description": "OIDC client configuration for the backend.\n",
               "$ref": "#/definitions/OidcSecretClient"
+            },
+            "cli": {
+              "description": "OIDC client configuration for the CLI. Shipped in the chart defaults,\nso it is named here rather than falling through to additionalProperties.\n",
+              "$ref": "#/definitions/OidcAnyClient"
             },
             "testing-user": {
               "description": "OIDC client for testing user operations during the Integration Test\n",
@@ -1089,7 +1104,70 @@
           ],
           "properties": {
             "clientSecret": {
-              "$ref": "#/definitions/ValueOrRef"
+              "$ref": "#/definitions/SecretValueRef"
+            }
+          }
+        }
+      ]
+    },
+    "OidcAnyClient": {
+      "description": "Any other client name. `oidc.clients` is an open map -- the chart reads\n`cli` from its own defaults and a deployment may add more -- so without\nthis the credential in an unlisted client would go unvalidated entirely.\nIt does not require `clientSecret` (a public client has none), it only\nconstrains the value when one is given.\n",
+      "allOf": [
+        {
+          "$ref": "#/definitions/OidcClient"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "scopes": {
+              "type": "string"
+            },
+            "clientSecret": {
+              "$ref": "#/definitions/SecretValueRef"
+            }
+          }
+        }
+      ]
+    },
+    "SecretValueRef": {
+      "description": "A credential. Accepts only a reference to a key in a `Secret` in the\nrelease namespace -- never an inline literal, and never a ConfigMap.\n\nThe CR spec is readable by anyone holding `view` on the namespace (OLM\naggregates the owned CRD into the built-in admin/edit/view roles), so an\ninline credential here leaks to users who cannot read Secrets at all.\nThe `secretKeyRef` indirection keeps the value behind Secret RBAC.\n\nThis deliberately spells out `secretKeyRef` instead of referring to\n`urn:k8s:v1.29.0:EnvVarSource`: an unregistered URN degrades to a\npermissive `true` schema in a standalone `helm install`, which would\nsilently drop the restriction, and `EnvVarSource` would additionally\nadmit `configMapKeyRef` and `fieldRef` -- neither of which protects a\ncredential.\n",
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "valueFrom"
+          ],
+          "properties": {
+            "valueFrom": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "secretKeyRef"
+              ],
+              "properties": {
+                "secretKeyRef": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "name",
+                    "key"
+                  ],
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "description": "The name of the secret"
+                    },
+                    "key": {
+                      "type": "string",
+                      "description": "The name of the key inside the secret"
+                    }
+                  }
+                }
+              }
             }
           }
         }
@@ -1317,7 +1395,7 @@
           "$ref": "#/definitions/ValueOrRef"
         },
         "password": {
-          "$ref": "#/definitions/ValueOrRef"
+          "$ref": "#/definitions/SecretValueRef"
         },
         "sslMode": {
           "$ref": "#/definitions/PostgresSslMode"
@@ -1449,7 +1527,7 @@
           "description": "OIDC client ID for EI service authentication.\n"
         },
         "clientSecret": {
-          "$ref": "#/definitions/ValueOrRef",
+          "$ref": "#/definitions/SecretValueRef",
           "description": "OIDC client secret for EI service authentication.\n"
         },
         "issuerUrl": {

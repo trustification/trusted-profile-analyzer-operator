@@ -89,6 +89,25 @@ const (
 	msgCRExistUpgrade = "CR should exist after upgrade"
 )
 
+// secretRefValue builds the only shape the chart schema accepts for a
+// credential (database passwords, OIDC client secrets): a reference to a key
+// in a Secret. An inline literal is rejected by values.schema.json, because
+// the CR spec is readable by anyone holding `view` on the namespace.
+//
+// The referenced Secret does not have to exist for `helm template`: the chart
+// passes the whole `valueFrom` block straight through into the container env
+// (see trustification.common.envVarValue), with no render-time lookup.
+func secretRefValue(name, key string) map[string]interface{} {
+	return map[string]interface{}{
+		"valueFrom": map[string]interface{}{
+			"secretKeyRef": map[string]interface{}{
+				"name": name,
+				"key":  key,
+			},
+		},
+	}
+}
+
 // createCRAndVerifyExists creates a CR from a fixture in the given
 // namespace, waits for reconciliation, and verifies it still exists.
 // It returns the retrieved CR.

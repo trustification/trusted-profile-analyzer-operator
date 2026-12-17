@@ -26,12 +26,20 @@ spec:
       frontend:
         clientId: test-frontend
       cli:
-        clientSecret: test-secret
+        clientSecret:
+          valueFrom:
+            secretKeyRef:
+              name: rhtpa-test-oidc
+              key: cli-secret
   database:
     host: postgres.test.svc
     name: testdb
     username: testuser
-    password: testpassword
+    password:
+      valueFrom:
+        secretKeyRef:
+          name: rhtpa-test-db
+          key: password
   storage:
     type: filesystem
     size: 32Gi

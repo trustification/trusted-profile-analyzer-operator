@@ -33,7 +33,11 @@ spec:
   createDatabase:
     name: postgres
     username: postgres
-    password: test-admin-password
+    password:
+      valueFrom:
+        secretKeyRef:
+          name: rhtpa-test-db
+          key: admin-password
     iamAuth: false
     sslMode: require
   modules:
@@ -62,7 +66,11 @@ spec:
       frontend:
         clientId: test-frontend
       cli:
-        clientSecret: test-secret
+        clientSecret:
+          valueFrom:
+            secretKeyRef:
+              name: rhtpa-test-oidc
+              key: cli-secret
   database:
     host: testdb.cluster-xyz.us-east-1.rds.amazonaws.com
     name: testdb

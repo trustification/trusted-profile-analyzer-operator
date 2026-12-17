@@ -52,17 +52,29 @@ spec:
         clientId: frontend
       walker:
         clientId: walker
-        clientSecret: walker-secret
+        clientSecret:
+          valueFrom:
+            secretKeyRef:
+              name: rhtpa-test-oidc
+              key: walker-secret
       cli:
         clientId: cli
-        clientSecret: cli-secret
+        clientSecret:
+          valueFrom:
+            secretKeyRef:
+              name: rhtpa-test-oidc
+              key: cli-secret
 
   database:
     host: postgres.database.svc
     port: 5432
     name: trustify
     username: trustify
-    password: trustify123
+    password:
+      valueFrom:
+        secretKeyRef:
+          name: rhtpa-test-db
+          key: password
 
   storage:
     endpoint: https://s3.example.com
