@@ -36,7 +36,7 @@ RUN CGO_ENABLED=0 GOOS=${TARGETOS:-linux} GOARCH=${TARGETARCH} go build -a \
     -ldflags="-w -s" \
     -o tls-configurator ./cmd/tls-configurator
 
-FROM registry.access.redhat.com/ubi10-micro:1796805168
+FROM registry.access.redhat.com/ubi10-micro:1797495543
 COPY --from=registry.access.redhat.com/ubi10/ubi-minimal:latest \
        /etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem \
        /etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem
