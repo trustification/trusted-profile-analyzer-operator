@@ -3,9 +3,9 @@
 # To re-generate a bundle for another specific version without changing the standard setup, you can:
 # - use the VERSION as arg of the bundle target (e.g make bundle VERSION=0.0.2)
 # - use environment variables to overwrite this value (e.g export VERSION=0.0.2)
-VERSION ?= 3.1.3
-IMAGE_TAG ?= 3.1.3
-REDUCED_VERSION ?= 3.1.2-snapshot
+VERSION ?= 3.1.4
+IMAGE_TAG ?= 3.1.4
+REDUCED_VERSION ?= 3.1.4-snapshot
 CONTROLLER_TOOLS_VERSION ?= v0.18.0
 
 # CHANNELS define the bundle channels used in the bundle.
