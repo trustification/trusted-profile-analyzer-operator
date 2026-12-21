@@ -43,6 +43,19 @@ const (
 	testAdminDatabase = "postgres"
 	testAdminUser     = "admin"
 	testAdminPassword = "adminpass"
+
+	// trustdBinary is the operand executable the init jobs exec in trustd
+	// mode. Same spelling as the mode it implements, kept as its own name
+	// because the two are different things.
+	trustdBinary = modeTrustd
+)
+
+// The commands the two init jobs run in trustd mode.
+var (
+	trustdProvisionCommand = []interface{}{trustdBinary, "db", "provision"}
+	trustdImportersCommand = []interface{}{
+		trustdBinary, "db", "importers", "--file", "/etc/init-data/importers.json",
+	}
 )
 
 // testAdminValues is the top-level `createDatabase` block: the bootstrap
@@ -134,14 +147,13 @@ func TestHelmRenderInitializationDefaultsToTrustd(t *testing.T) {
 
 	createDb := containerByName(jobPodSpec(t, docs, jobCreateDb), "containers", "job")
 	require.NotNil(t, createDb, "create-db job container should be rendered")
-	assert.Equal(t, []interface{}{"trustd", "db", "provision"}, createDb["command"],
+	assert.Equal(t, trustdProvisionCommand, createDb["command"],
 		"create-db should run `trustd db provision` by default")
 
 	createImporters := containerByName(jobPodSpec(t, docs, jobCreateImporters), "containers", "job")
 	require.NotNil(t, createImporters, "create-importers job container should be rendered")
-	assert.Equal(t,
-		[]interface{}{"trustd", "db", "importers", "--file", "/etc/init-data/importers.json"},
-		createImporters["command"], "create-importers should run `trustd db importers` by default")
+	assert.Equal(t, trustdImportersCommand, createImporters["command"],
+		"create-importers should run `trustd db importers` by default")
 }
 
 // TestHelmRenderInitializationPsqlMode keeps the psql rendering path covered
@@ -188,7 +200,7 @@ func TestHelmRenderInitializationTrustdMode(t *testing.T) {
 	createDbPod := jobPodSpec(t, docs, jobCreateDb)
 	createDb := containerByName(createDbPod, "containers", "job")
 	require.NotNil(t, createDb, "create-db job container should be rendered")
-	assert.Equal(t, []interface{}{"trustd", "db", "provision"}, createDb["command"],
+	assert.Equal(t, trustdProvisionCommand, createDb["command"],
 		"create-db should run `trustd db provision`")
 	assert.NotContains(t, mountPaths(createDb), "/etc/init-data",
 		"create-db needs no init-data mount in trustd mode")
@@ -222,9 +234,8 @@ func TestHelmRenderInitializationTrustdMode(t *testing.T) {
 	createImportersPod := jobPodSpec(t, docs, jobCreateImporters)
 	createImporters := containerByName(createImportersPod, "containers", "job")
 	require.NotNil(t, createImporters, "create-importers job container should be rendered")
-	assert.Equal(t,
-		[]interface{}{"trustd", "db", "importers", "--file", "/etc/init-data/importers.json"},
-		createImporters["command"], "create-importers should run `trustd db importers`")
+	assert.Equal(t, trustdImportersCommand, createImporters["command"],
+		"create-importers should run `trustd db importers`")
 	assert.Contains(t, mountPaths(createImporters), "/etc/init-data",
 		"create-importers should mount the importers Secret")
 	assert.True(t, volumeNames(createImportersPod)["init-data"],

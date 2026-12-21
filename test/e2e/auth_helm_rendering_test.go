@@ -44,6 +44,47 @@ const (
 	clientCli         = "cli"
 )
 
+// The four document permission sets, declared once. The chart derives the
+// Cognito client from the same lists it gives the Keycloak scopes —
+// `additionalPermissions` is the read set, and the `manager` group is the
+// three write sets concatenated — so the two variants are asserted against
+// one source here rather than against two transcriptions that could drift.
+var (
+	createDocumentPermissions = []string{
+		"create.advisory", "create.correlationOption", "create.exploit",
+		"create.exploitIntelligence", "create.importer", "create.metadata",
+		"create.sbom", "create.sbomGroup", "create.weakness",
+		"generate.sbom", "upload.dataset",
+	}
+	readDocumentPermissions = []string{
+		"ai", "read.advisory", "read.correlationOption", "read.exploit",
+		"read.exploitIntelligence", "read.importer", "read.metadata",
+		"read.sbom", "read.sbomGroup", "read.systemInformation",
+		"read.weakness",
+	}
+	updateDocumentPermissions = []string{
+		"update.advisory", "update.correlationOption", "update.exploit",
+		"update.importer", "update.metadata", "update.sbom",
+		"update.sbomGroup", "update.weakness",
+	}
+	deleteDocumentPermissions = []string{
+		"delete.advisory", "delete.correlationOption", "delete.exploit",
+		"delete.importer", "delete.metadata", "delete.sbom",
+		"delete.sbomGroup", "delete.vulnerability", "delete.weakness",
+	}
+)
+
+// writeDocumentPermissions is every permission that modifies something, in
+// the order the chart lists them in the Cognito `manager` group.
+func writeDocumentPermissions() []string {
+	write := make([]string, 0,
+		len(createDocumentPermissions)+len(updateDocumentPermissions)+len(deleteDocumentPermissions))
+	write = append(write, createDocumentPermissions...)
+	write = append(write, updateDocumentPermissions...)
+	write = append(write, deleteDocumentPermissions...)
+	return write
+}
+
 // authClient is the part of a rendered auth.yaml client entry the mappings
 // tests look at.
 type authClient struct {
@@ -99,28 +140,10 @@ func TestHelmRenderKeycloakScopeMappings(t *testing.T) {
 	require.True(t, ok, "the cli client should be rendered")
 
 	for scope, want := range map[string][]string{
-		"create:document": {
-			"create.advisory", "create.correlationOption", "create.exploit",
-			"create.exploitIntelligence", "create.importer", "create.metadata",
-			"create.sbom", "create.sbomGroup", "create.weakness",
-			"generate.sbom", "upload.dataset",
-		},
-		"read:document": {
-			"ai", "read.advisory", "read.correlationOption", "read.exploit",
-			"read.exploitIntelligence", "read.importer", "read.metadata",
-			"read.sbom", "read.sbomGroup", "read.systemInformation",
-			"read.weakness",
-		},
-		"update:document": {
-			"update.advisory", "update.correlationOption", "update.exploit",
-			"update.importer", "update.metadata", "update.sbom",
-			"update.sbomGroup", "update.weakness",
-		},
-		"delete:document": {
-			"delete.advisory", "delete.correlationOption", "delete.exploit",
-			"delete.importer", "delete.metadata", "delete.sbom",
-			"delete.sbomGroup", "delete.vulnerability", "delete.weakness",
-		},
+		"create:document": createDocumentPermissions,
+		"read:document":   readDocumentPermissions,
+		"update:document": updateDocumentPermissions,
+		"delete:document": deleteDocumentPermissions,
 	} {
 		assert.Equal(t, want, frontend.ScopeMappings[scope],
 			"frontend %q should map the complete permission set", scope)
@@ -151,32 +174,18 @@ func TestHelmRenderCognitoPermissionMappings(t *testing.T) {
 	cli, ok := clients[clientCli]
 	require.True(t, ok, "the cli client should be rendered")
 
-	assert.Equal(t, []string{
-		"ai", "read.advisory", "read.correlationOption", "read.exploit",
-		"read.exploitIntelligence", "read.importer", "read.metadata",
-		"read.sbom", "read.sbomGroup", "read.systemInformation",
-		"read.weakness",
-	}, frontend.AdditionalPermissions,
+	assert.Equal(t, readDocumentPermissions, frontend.AdditionalPermissions,
 		"browser users should receive the full read set")
 
-	// Writes must not leak into the permissions every browser user holds.
-	for _, permission := range []string{
-		"create.correlationOption", "update.correlationOption",
-		"delete.correlationOption", "create.exploit", "generate.sbom",
-	} {
-		assert.NotContains(t, frontend.AdditionalPermissions, permission,
-			"%q belongs to the manager group, not to every browser user", permission)
-	}
-
+	// Every write reaches the user through the manager group, and only
+	// through it.
 	manager := frontend.GroupMappings["manager"]
 	require.NotEmpty(t, manager, "the manager group mapping should be rendered")
-	for _, permission := range []string{
-		"create.correlationOption", "create.exploit", "create.exploitIntelligence",
-		"generate.sbom", "update.correlationOption", "update.exploit",
-		"delete.correlationOption", "delete.exploit",
-	} {
-		assert.Contains(t, manager, permission,
-			"the manager group should grant %q", permission)
+	assert.Equal(t, writeDocumentPermissions(), manager,
+		"the manager group should grant exactly the write permissions")
+	for _, permission := range writeDocumentPermissions() {
+		assert.NotContains(t, frontend.AdditionalPermissions, permission,
+			"%q belongs to the manager group, not to every browser user", permission)
 	}
 
 	// The CLI client carries the dedicated resource-server scopes; the
