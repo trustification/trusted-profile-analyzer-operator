@@ -15,8 +15,8 @@ two ways:
 
 | `initialization.mode` | create-database | create-importers |
 | --- | --- | --- |
-| `psql` (default) | `psql -f /etc/init-data/init.sql`, from a ConfigMap | `psql -c "<generated INSERTs>"` |
-| `trustd` | `trustd db provision` | `trustd db importers --file`, reading a hook Secret |
+| `trustd` (default) | `trustd db provision` | `trustd db importers --file`, reading a hook Secret |
+| `psql` | `psql -f /etc/init-data/init.sql`, from a ConfigMap | `psql -c "<generated INSERTs>"` |
 
 `trustd` removes the need for a PostgreSQL client in the image, but requires an
 operand image that carries the `db provision` and `db importers` subcommands —
@@ -24,6 +24,11 @@ older builds only have `db create|migrate|refresh|data`, and the jobs fail with
 "unrecognized subcommand" against those. Both modes run the same image
 (`.Values.image`, or a per-job `image` override); the mode only changes the
 command.
+
+`psql` was the default until the product image dropped the PostgreSQL client.
+It is still rendered on request, but only works with an image that supplies
+`psql`; with the image this chart pins, the jobs fail at runtime with
+"psql: command not found".
 
 Two behaviours are specific to `trustd`:
 
@@ -40,6 +45,25 @@ Two behaviours are specific to `trustd`:
 Regardless of the mode, `create-importers` runs as a `pre-install,pre-upgrade`
 hook (weight 40, after `migrate-database`) so the importers exist before the
 application starts.
+
+## OIDC permission mappings (`authenticator.type`)
+
+The generated authenticator configuration maps identity-provider scopes and
+groups onto trustd permissions. With the default Keycloak configuration both
+the `frontend` and the `cli` client share one set of `*:document` scope
+mappings, so the two can never drift apart.
+
+With `authenticator.type: cognito`, browser users receive read permissions,
+and users in the `manager` group also receive write permissions. For CLI
+access to correlation options, exploits and exploit intelligence, or
+weaknesses, add the `correlationOption`, `exploit`, and `weakness` scopes to
+the `trustify` Cognito resource server and allow the applicable scopes on the
+CLI app client. The client can then request `trustify/correlationOption`,
+`trustify/exploit`, or `trustify/weakness` when obtaining an access token.
+
+Permissions are opaque strings to trustd: an operand that does not implement
+one yet simply ignores it, so these mappings may name permissions newer than
+the operand image the chart is deployed with.
 
 ## TLS configurator (`modules.tlsConfigurator`)
 

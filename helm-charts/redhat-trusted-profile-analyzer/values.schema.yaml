@@ -492,12 +492,12 @@ properties:
       mode:
         type: string
         enum: [psql, trustd]
-        default: psql
+        default: trustd
         description: |
-          Implementation for database and importer initialization. psql runs
-          the PostgreSQL client; trustd runs `trustd db provision` and
-          `trustd db importers`, which requires an operand image carrying
-          those subcommands.
+          Implementation for database and importer initialization. trustd (the
+          default) runs `trustd db provision` and `trustd db importers`, which
+          requires an operand image carrying those subcommands; psql runs the
+          PostgreSQL client, which the product image no longer ships.
 
   database:
     $ref: "#/definitions/PostgresConfig"

@@ -1,14 +1,21 @@
 {{/*
 Initialization mode, shared by the database and importer setup jobs.
 
-  * psql   - (default) the jobs shell out to the `psql` client, driving a SQL
-             script (create-database) or an inline statement (create-importers)
-  * trustd - the jobs run `trustd db provision` / `trustd db importers`, so the
-             image needs no PostgreSQL client at all
+  * trustd - (shipped default, see values.yaml) the jobs run
+             `trustd db provision` / `trustd db importers`, so the image needs
+             no PostgreSQL client at all
+  * psql   - the jobs shell out to the `psql` client, driving a SQL script
+             (create-database) or an inline statement (create-importers)
 
-`trustd` requires an operand image carrying those two subcommands. They are not
-in every build: check that the image pinned in `.Values.image` has them before
-switching, otherwise the hook jobs fail with "unrecognized subcommand".
+The product image no longer carries a `psql` client, so `psql` mode only works
+with an image that supplies one; with the pinned image the jobs would fail at
+runtime with "psql: command not found". Conversely `trustd` mode needs an image
+carrying those two subcommands — older builds only have
+`db create|migrate|refresh|data` and fail with "unrecognized subcommand".
+
+The literal fallback below stays `psql` for the case where a release removes
+the key altogether; values.yaml sets the mode explicitly, so that fallback is
+not what an ordinary install gets.
 
 Arguments: root context.
 */}}
