@@ -43,6 +43,19 @@ const (
 	testAdminDatabase = "postgres"
 	testAdminUser     = "admin"
 	testAdminPassword = "adminpass"
+
+	// trustdBinary is the operand executable the init jobs exec in trustd
+	// mode. Same spelling as the mode it implements, kept as its own name
+	// because the two are different things.
+	trustdBinary = modeTrustd
+)
+
+// The commands the two init jobs run in trustd mode.
+var (
+	trustdProvisionCommand = []interface{}{trustdBinary, "db", "provision"}
+	trustdImportersCommand = []interface{}{
+		trustdBinary, "db", "importers", "--file", "/etc/init-data/importers.json",
+	}
 )
 
 // testAdminValues is the top-level `createDatabase` block: the bootstrap
@@ -110,14 +123,50 @@ func envNameCount(envList []interface{}, name string) int {
 	return count
 }
 
-// TestHelmRenderInitializationDefaultsToPsql pins the default: without an
-// explicit mode the init jobs keep shelling out to psql.
-func TestHelmRenderInitializationDefaultsToPsql(t *testing.T) {
+// TestHelmRenderInitializationDefaultsToTrustd pins the shipped default:
+// values.yaml sets `initialization.mode: trustd`, so a release that says
+// nothing gets the init jobs running the operand binary.
+//
+// The default used to be psql. It moved with the product image: the image the
+// chart pins no longer carries a `psql` client, and it does carry
+// `trustd db provision` / `trustd db importers`, so psql mode cannot run
+// there at all. Rendering it is still supported for an image that has the
+// client — see TestHelmRenderInitializationPsqlMode — but it is now an
+// explicit opt-in rather than what an unconfigured release gets.
+func TestHelmRenderInitializationDefaultsToTrustd(t *testing.T) {
 	if testing.Short() {
 		t.Skip(skipE2ETest)
 	}
 
 	docs := splitYAMLDocs(renderHelmChart(t, getChartPath(t), initValues()))
+
+	assert.Nil(t, findResourceByName(t, docs, "ConfigMap", jobCreateDb),
+		"the init.sql ConfigMap belongs to psql mode only")
+	require.NotNil(t, findResourceByName(t, docs, "Secret", jobCreateImporters),
+		"the importers Secret should be rendered by default")
+
+	createDb := containerByName(jobPodSpec(t, docs, jobCreateDb), "containers", "job")
+	require.NotNil(t, createDb, "create-db job container should be rendered")
+	assert.Equal(t, trustdProvisionCommand, createDb["command"],
+		"create-db should run `trustd db provision` by default")
+
+	createImporters := containerByName(jobPodSpec(t, docs, jobCreateImporters), "containers", "job")
+	require.NotNil(t, createImporters, "create-importers job container should be rendered")
+	assert.Equal(t, trustdImportersCommand, createImporters["command"],
+		"create-importers should run `trustd db importers` by default")
+}
+
+// TestHelmRenderInitializationPsqlMode keeps the psql rendering path covered
+// now that it is no longer the default. It needs an image carrying a psql
+// client, which the pinned product image no longer is, so nothing here
+// asserts that the jobs would succeed at runtime — only that the chart still
+// renders the mode for a release that supplies such an image.
+func TestHelmRenderInitializationPsqlMode(t *testing.T) {
+	if testing.Short() {
+		t.Skip(skipE2ETest)
+	}
+
+	docs := splitYAMLDocs(renderHelmChart(t, getChartPath(t), withInitMode(initValues(), modePsql)))
 
 	require.NotNil(t, findResourceByName(t, docs, "ConfigMap", jobCreateDb),
 		"the init.sql ConfigMap should be rendered in psql mode")
@@ -127,12 +176,12 @@ func TestHelmRenderInitializationDefaultsToPsql(t *testing.T) {
 	createDb := containerByName(jobPodSpec(t, docs, jobCreateDb), "containers", "job")
 	require.NotNil(t, createDb, "create-db job container should be rendered")
 	assert.Contains(t, containerScript(createDb), "psql",
-		"create-db should run psql by default")
+		"create-db should run psql in psql mode")
 
 	createImporters := containerByName(jobPodSpec(t, docs, jobCreateImporters), "containers", "job")
 	require.NotNil(t, createImporters, "create-importers job container should be rendered")
 	assert.Contains(t, containerScript(createImporters), "psql",
-		"create-importers should run psql by default")
+		"create-importers should run psql in psql mode")
 }
 
 // TestHelmRenderInitializationTrustdMode covers the trustd mode: the jobs run
@@ -151,7 +200,7 @@ func TestHelmRenderInitializationTrustdMode(t *testing.T) {
 	createDbPod := jobPodSpec(t, docs, jobCreateDb)
 	createDb := containerByName(createDbPod, "containers", "job")
 	require.NotNil(t, createDb, "create-db job container should be rendered")
-	assert.Equal(t, []interface{}{"trustd", "db", "provision"}, createDb["command"],
+	assert.Equal(t, trustdProvisionCommand, createDb["command"],
 		"create-db should run `trustd db provision`")
 	assert.NotContains(t, mountPaths(createDb), "/etc/init-data",
 		"create-db needs no init-data mount in trustd mode")
@@ -185,9 +234,8 @@ func TestHelmRenderInitializationTrustdMode(t *testing.T) {
 	createImportersPod := jobPodSpec(t, docs, jobCreateImporters)
 	createImporters := containerByName(createImportersPod, "containers", "job")
 	require.NotNil(t, createImporters, "create-importers job container should be rendered")
-	assert.Equal(t,
-		[]interface{}{"trustd", "db", "importers", "--file", "/etc/init-data/importers.json"},
-		createImporters["command"], "create-importers should run `trustd db importers`")
+	assert.Equal(t, trustdImportersCommand, createImporters["command"],
+		"create-importers should run `trustd db importers`")
 	assert.Contains(t, mountPaths(createImporters), "/etc/init-data",
 		"create-importers should mount the importers Secret")
 	assert.True(t, volumeNames(createImportersPod)["init-data"],
@@ -257,7 +305,7 @@ func TestHelmRenderInitializationTrustdRejectsIamApplicationRole(t *testing.T) {
 
 	values := withInitMode(awsValues(), modeTrustd)
 	values[fieldCcoRds] = map[string]interface{}{fieldEnabled: true, fieldRegion: testRegionUSEast1}
-	enablePsqlJobs(values, testAdminValues())
+	enableInitJobs(values, testAdminValues())
 
 	_, stderr, err := tryRenderHelmChart(t, getChartPath(t), values)
 	require.Error(t, err, "trustd mode with an IAM application role should not render")
@@ -281,7 +329,7 @@ func TestHelmRenderInitializationTrustdAdminIamAuth(t *testing.T) {
 	admin := testAdminValues()
 	delete(admin, fieldPassword)
 	admin[fieldIamAuth] = true
-	enablePsqlJobs(values, admin)
+	enableInitJobs(values, admin)
 
 	docs := splitYAMLDocs(renderHelmChart(t, getChartPath(t), values))
 

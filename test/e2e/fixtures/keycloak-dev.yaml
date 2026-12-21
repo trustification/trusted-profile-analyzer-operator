@@ -15,6 +15,11 @@ spec:
       labels:
         app: keycloak
     spec:
+      volumes:
+        # Created by test/e2e/scripts/gen-keycloak-tls.sh
+        - name: tls
+          secret:
+            secretName: keycloak-tls
       containers:
         - name: keycloak
           image: quay.io/keycloak/keycloak:26.0
@@ -24,13 +29,26 @@ spec:
               value: admin
             - name: KEYCLOAK_ADMIN_PASSWORD
               value: admin
+            # trustd refuses a plain-http OIDC issuer, so serve HTTPS on 8443
+            # as well. start-dev keeps the http listener on 8080.
+            - name: KC_HTTPS_CERTIFICATE_FILE
+              value: /etc/x509/https/tls.crt
+            - name: KC_HTTPS_CERTIFICATE_KEY_FILE
+              value: /etc/x509/https/tls.key
+          volumeMounts:
+            - name: tls
+              mountPath: /etc/x509/https
+              readOnly: true
           ports:
             - containerPort: 8080
               name: http
+            - containerPort: 8443
+              name: https
           readinessProbe:
             httpGet:
               path: /realms/master
-              port: 8080
+              port: 8443
+              scheme: HTTPS
             initialDelaySeconds: 30
             periodSeconds: 10
           resources:
@@ -53,4 +71,7 @@ spec:
     - port: 8080
       targetPort: 8080
       name: http
+    - port: 8443
+      targetPort: 8443
+      name: https
   type: ClusterIP

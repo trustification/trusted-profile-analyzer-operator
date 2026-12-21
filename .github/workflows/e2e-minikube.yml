@@ -71,6 +71,9 @@ jobs:
             --set primary.persistence.enabled=false \
             --wait --timeout 5m
 
+      - name: Generate Keycloak TLS certificates
+        run: ./test/e2e/scripts/gen-keycloak-tls.sh e2e-test keycloak
+
       - name: Deploy Keycloak
         run: |
           kubectl apply -f test/e2e/fixtures/keycloak-dev.yaml

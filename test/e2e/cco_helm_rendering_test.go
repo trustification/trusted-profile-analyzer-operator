@@ -886,10 +886,23 @@ func TestHelmRenderMigrateDbJobManualVolumes(t *testing.T) {
 	require.True(t, found, "migrate-db job should be rendered")
 }
 
-// enablePsqlJobs turns on the two init jobs that shell out to psql. The
+// enablePsqlJobs turns on the two init jobs and pins `initialization.mode`
+// to psql. The mode is explicit because values.yaml ships
+// `initialization.mode: trustd`: the psql rendering path these tests cover —
+// the init.sql ConfigMap, and the `rds-auth-token` init container that mints
+// a token psql cannot mint itself — is only reached when a release opts into
+// it.
+func enablePsqlJobs(v map[string]interface{}, createDatabase map[string]interface{}) map[string]interface{} {
+	v = enableInitJobs(v, createDatabase)
+	v[fieldInitialization] = map[string]interface{}{fieldMode: modePsql}
+	return v
+}
+
+// enableInitJobs turns on the two database init jobs, leaving
+// `initialization.mode` to the caller (or to the chart default). The
 // create-database Job additionally requires a top-level `createDatabase`
 // block holding the bootstrap (admin) connection settings.
-func enablePsqlJobs(v map[string]interface{}, createDatabase map[string]interface{}) map[string]interface{} {
+func enableInitJobs(v map[string]interface{}, createDatabase map[string]interface{}) map[string]interface{} {
 	modules, _ := v[fieldModules].(map[string]interface{})
 	if modules == nil {
 		modules = map[string]interface{}{}
