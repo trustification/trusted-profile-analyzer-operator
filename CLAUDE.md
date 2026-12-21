@@ -270,7 +270,7 @@ Two items left open:
    only the bare chart defaults are exposed. Reverting that single annotation to
    `post-install,pre-upgrade` is the fallback if this bites.
 2. **`Chart.yaml` was not bumped.** Upstream went 0.3.4 → 0.3.5; downstream
-   `version`/`appVersion` are product-tied (currently 3.0.1) and belong to the
+   `version`/`appVersion` are product-tied (currently 3.0.2) and belong to the
    release process, so they were left untouched.
 
 Before anyone sets `initialization.mode: trustd`, confirm the shipped RHTPA

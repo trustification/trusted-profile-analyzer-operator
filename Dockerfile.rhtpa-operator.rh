@@ -27,7 +27,7 @@ RUN go generate -mod=readonly ./...
 # by leaving it empty we can ensure that the container and binary shipped on it will have the same platform.
 RUN CGO_ENABLED=0 GOOS=${TARGETOS:-linux} GOARCH=${TARGETARCH} go build -mod=readonly -a -o manager main.go
 
-FROM registry.access.redhat.com/ubi10-micro:1794483900
+FROM registry.access.redhat.com/ubi10-micro:1797495543
 COPY --from=registry.access.redhat.com/ubi10/ubi-minimal:latest \
        /etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem \
        /etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem
@@ -40,8 +40,8 @@ LABEL io.openshift.tags="RHTPA, rhtpa-operator, Red Hat Trusted Profile Analyzer
 LABEL name="rhtpa/rhtpa-rhel10-operator"
 LABEL org.opencontainers.image.source="https://github.com/trustification/trusted-profile-analyzer-operator"
 LABEL summary="RHTPA Operator"
-LABEL version="3.0.1"
-LABEL release=3.0.1
+LABEL version="3.0.2"
+LABEL release=3.0.2
 LABEL maintainer="Red Hat"
 LABEL cpe="cpe:/a:redhat:trusted_profile_analyzer:3.0::el10"
 
@@ -60,7 +60,7 @@ LABEL operators.operatorframework.io.bundle.mediatype.v1=registry+v1
 LABEL operators.operatorframework.io.bundle.manifests.v1=manifests/
 LABEL operators.operatorframework.io.bundle.metadata.v1=metadata/
 LABEL operators.operatorframework.io.bundle.package.v1=rhtpa-operator
-LABEL operators.operatorframework.io.bundle.channels.v1=stable,stable-v1.0,stable-v1.1,stable-v3
+LABEL operators.operatorframework.io.bundle.channels.v1=stable-v3
 LABEL operators.operatorframework.io.bundle.channel.default.v1=stable-v3
 LABEL operators.operatorframework.io.metrics.builder=operator-sdk-v1.42.3
 LABEL operators.operatorframework.io.metrics.mediatype.v1=metrics+v1
