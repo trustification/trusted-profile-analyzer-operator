@@ -99,11 +99,14 @@ authentication:
       additionalPermissions:
         - "ai"
         - "read.advisory"
+        - "read.correlationOption"
+        - "read.exploit"
         - "read.exploitIntelligence"
         - "read.importer"
         - "read.metadata"
         - "read.sbom"
         - "read.sbomGroup"
+        - "read.systemInformation"
         - "read.weakness"
 
       groupSelector: "$['cognito:groups'][*]"
@@ -111,15 +114,20 @@ authentication:
       groupMappings:
         manager:
           - "create.advisory"
+          - "create.correlationOption"
+          - "create.exploit"
           - "create.exploitIntelligence"
           - "create.importer"
           - "create.metadata"
           - "create.sbom"
           - "create.sbomGroup"
           - "create.weakness"
+          - "generate.sbom"
 
           - "upload.dataset"
           - "update.advisory"
+          - "update.correlationOption"
+          - "update.exploit"
           - "update.importer"
           - "update.metadata"
           - "update.sbom"
@@ -127,6 +135,8 @@ authentication:
           - "update.weakness"
 
           - "delete.advisory"
+          - "delete.correlationOption"
+          - "delete.exploit"
           - "delete.importer"
           - "delete.metadata"
           - "delete.sbom"
@@ -148,6 +158,18 @@ authentication:
           - "read.advisory"
           - "update.advisory"
           - "delete.advisory"
+        "trustify/correlationOption":
+          - "create.correlationOption"
+          - "read.correlationOption"
+          - "update.correlationOption"
+          - "delete.correlationOption"
+        "trustify/exploit":
+          - "create.exploit"
+          - "create.exploitIntelligence"
+          - "read.exploit"
+          - "read.exploitIntelligence"
+          - "update.exploit"
+          - "delete.exploit"
         "trustify/importer":
           - "create.importer"
           - "read.importer"
@@ -162,12 +184,18 @@ authentication:
         "trustify/sbom":
           - "create.sbom"
           - "create.sbomGroup"
+          - "generate.sbom"
           - "read.sbom"
           - "read.sbomGroup"
           - "update.sbom"
           - "update.sbomGroup"
           - "delete.sbom"
           - "delete.sbomGroup"
+        "trustify/weakness":
+          - "create.weakness"
+          - "read.weakness"
+          - "update.weakness"
+          - "delete.weakness"
         "trustify/ai":
           - "ai"
         "trustify/admin":
@@ -182,10 +210,49 @@ authentication:
     - clientId: {{ include "trustification.oidc.clientId" (dict "root" .root "clientId" "frontend" ) }}
       issuerUrl: {{ include "trustification.oidc.issuerUrlForClient" (dict "root" .root "clientId" "frontend" ) }}
       scopeMappings: &keycloakScopeMappings
-        "create:document": [ "create.advisory", "create.exploitIntelligence", "create.importer", "create.metadata", "create.sbom", "create.sbomGroup", "create.weakness", "upload.dataset" ]
-        "read:document": [ "ai", "read.advisory", "read.exploitIntelligence", "read.importer", "read.metadata", "read.sbom", "read.sbomGroup", "read.weakness", "read.systemInformation" ]
-        "update:document": [ "update.advisory", "update.importer", "update.metadata", "update.sbom", "update.sbomGroup", "update.weakness" ]
-        "delete:document": [ "delete.advisory", "delete.importer", "delete.metadata", "delete.sbom", "delete.sbomGroup", "delete.vulnerability", "delete.weakness" ]
+        "create:document":
+          - "create.advisory"
+          - "create.correlationOption"
+          - "create.exploit"
+          - "create.exploitIntelligence"
+          - "create.importer"
+          - "create.metadata"
+          - "create.sbom"
+          - "create.sbomGroup"
+          - "create.weakness"
+          - "generate.sbom"
+          - "upload.dataset"
+        "read:document":
+          - "ai"
+          - "read.advisory"
+          - "read.correlationOption"
+          - "read.exploit"
+          - "read.exploitIntelligence"
+          - "read.importer"
+          - "read.metadata"
+          - "read.sbom"
+          - "read.sbomGroup"
+          - "read.systemInformation"
+          - "read.weakness"
+        "update:document":
+          - "update.advisory"
+          - "update.correlationOption"
+          - "update.exploit"
+          - "update.importer"
+          - "update.metadata"
+          - "update.sbom"
+          - "update.sbomGroup"
+          - "update.weakness"
+        "delete:document":
+          - "delete.advisory"
+          - "delete.correlationOption"
+          - "delete.exploit"
+          - "delete.importer"
+          - "delete.metadata"
+          - "delete.sbom"
+          - "delete.sbomGroup"
+          - "delete.vulnerability"
+          - "delete.weakness"
       {{- with .root.Values.tls.additionalTrustAnchor }}
       tlsCaCertificates:
         - {{ . | quote }}

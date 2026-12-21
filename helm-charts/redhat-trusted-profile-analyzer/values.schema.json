@@ -573,8 +573,8 @@
             "psql",
             "trustd"
           ],
-          "default": "psql",
-          "description": "Implementation for database and importer initialization. psql runs\nthe PostgreSQL client; trustd runs `trustd db provision` and\n`trustd db importers`, which requires an operand image carrying\nthose subcommands.\n"
+          "default": "trustd",
+          "description": "Implementation for database and importer initialization. trustd (the\ndefault) runs `trustd db provision` and `trustd db importers`, which\nrequires an operand image carrying those subcommands; psql runs the\nPostgreSQL client, which the product image no longer ships.\n"
         }
       }
     },

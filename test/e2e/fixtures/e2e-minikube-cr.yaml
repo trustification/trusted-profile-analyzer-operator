@@ -30,8 +30,11 @@ spec:
     type: filesystem
     size: 1Gi
 
+  # trustd validates that the OIDC issuer is https before fetching the JWK set,
+  # so Keycloak is reached over TLS and its self-signed CA is added as a trust
+  # anchor. Both secrets come from test/e2e/scripts/gen-keycloak-tls.sh.
   oidc:
-    issuerUrl: http://keycloak.e2e-test.svc.cluster.local:8080/realms/master
+    issuerUrl: https://keycloak.e2e-test.svc.cluster.local:8443/realms/master
     clients:
       frontend:
         clientId: frontend
@@ -54,7 +57,18 @@ spec:
 
   rust: {}
 
-  tls: {}
+  tls:
+    additionalTrustAnchor: /etc/pki/keycloak/ca.crt
+
+  extraVolumes:
+    - name: keycloak-ca
+      secret:
+        secretName: keycloak-ca
+
+  extraVolumeMounts:
+    - name: keycloak-ca
+      mountPath: /etc/pki/keycloak
+      readOnly: true
 
   modules:
     server:
