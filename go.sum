@@ -292,8 +292,8 @@ github.com/openshift/client-go v0.0.0-20261218164314-e5b10d028de2 h1:+kmVHsWHwBX
 github.com/openshift/client-go v0.0.0-20261218164314-e5b10d028de2/go.mod h1:G7oPdVOMaPZ63cR6LPWuv3kj2mHk05058t9tKuO+5gI=
 github.com/openshift/controller-runtime-common v0.0.0-20261026124434-bdfc411d93cd h1:ryKoDx8pbVqytd/plQ5TvOeoTTC8l4akPB6O3FZULuQ=
 github.com/openshift/controller-runtime-common v0.0.0-20261026124434-bdfc411d93cd/go.mod h1:wRo2jx/+tZd6HnYYmKayArJgL3T6LLbovLr28DGukMg=
-github.com/openshift/library-go v0.0.0-20261215151322-682ad786df1e h1:mnSJDEPdtXJRlfRxnwRHLDppvLruazw1M13lKiraBeI=
-github.com/openshift/library-go v0.0.0-20261215151322-682ad786df1e/go.mod h1:s1G3few/8gleyuHGzLx5A/kT3ZDqY19Ll5aPJnn54d4=
+github.com/openshift/library-go v0.0.0-20261222145646-e1d62f271d8e h1:4gxxhvfO9bzLXx9eMjcQyb1VllAz3I3zjVXNXRWSqDA=
+github.com/openshift/library-go v0.0.0-20261222145646-e1d62f271d8e/go.mod h1:s1G3few/8gleyuHGzLx5A/kT3ZDqY19Ll5aPJnn54d4=
 github.com/operator-framework/helm-operator-plugins v0.9.1 h1:WSGXhcntMdTmc//s8acU0vnXMzG2raNiRy8jO0ysw+M=
 github.com/operator-framework/helm-operator-plugins v0.9.1/go.mod h1:vKg3/yJAadHAXwRkU//uUruvdJaQm9XAIJq0+D5ABTw=
 github.com/operator-framework/operator-lib v0.19.0 h1:az6ogYj21rtU0SF9uYctRLyKp2dtlqTsmpfehFy6Ce8=
