@@ -384,10 +384,10 @@ spec:
                 - --health-probe-bind-address=:8081
                 env:
                 - name: RELATED_IMAGE_RDS_AUTH_TOKEN
-                  value: registry.redhat.io/rhtpa/rhtpa-rhel10-operator@sha256:c12363164f7f4c2e67da6038006d38e4e89b2b6eb72361866e58a664a77ef8a5
+                  value: registry.redhat.io/rhtpa/rhtpa-rhel10-operator@sha256:c360dfe77b956165f946d0f29241549aa39bc1ad4c1d4547ca1460e082ea9363
                 - name: RELATED_IMAGE_TLS_CONFIGURATOR
-                  value: registry.redhat.io/rhtpa/rhtpa-rhel10-operator@sha256:c12363164f7f4c2e67da6038006d38e4e89b2b6eb72361866e58a664a77ef8a5
-                image: registry.redhat.io/rhtpa/rhtpa-rhel10-operator@sha256:c12363164f7f4c2e67da6038006d38e4e89b2b6eb72361866e58a664a77ef8a5
+                  value: registry.redhat.io/rhtpa/rhtpa-rhel10-operator@sha256:c360dfe77b956165f946d0f29241549aa39bc1ad4c1d4547ca1460e082ea9363
+                image: registry.redhat.io/rhtpa/rhtpa-rhel10-operator@sha256:c360dfe77b956165f946d0f29241549aa39bc1ad4c1d4547ca1460e082ea9363
                 livenessProbe:
                   httpGet:
                     path: /healthz
@@ -498,12 +498,12 @@ spec:
     name: Red Hat
     url: https://github.com/trustification/trusted-profile-analyzer-operator
   relatedImages:
-    - image: registry.redhat.io/rhtpa/rhtpa-rhel10-operator@sha256:c12363164f7f4c2e67da6038006d38e4e89b2b6eb72361866e58a664a77ef8a5
+    - image: registry.redhat.io/rhtpa/rhtpa-rhel10-operator@sha256:c360dfe77b956165f946d0f29241549aa39bc1ad4c1d4547ca1460e082ea9363
       name: ""
-    - image: registry.redhat.io/rhtpa/rhtpa-rhel10-operator@sha256:c12363164f7f4c2e67da6038006d38e4e89b2b6eb72361866e58a664a77ef8a5
+    - image: registry.redhat.io/rhtpa/rhtpa-rhel10-operator@sha256:c360dfe77b956165f946d0f29241549aa39bc1ad4c1d4547ca1460e082ea9363
       name: manager
-    - image: registry.redhat.io/rhtpa/rhtpa-rhel10-operator@sha256:c12363164f7f4c2e67da6038006d38e4e89b2b6eb72361866e58a664a77ef8a5
+    - image: registry.redhat.io/rhtpa/rhtpa-rhel10-operator@sha256:c360dfe77b956165f946d0f29241549aa39bc1ad4c1d4547ca1460e082ea9363
       name: rds_auth_token
-    - image: registry.redhat.io/rhtpa/rhtpa-rhel10-operator@sha256:c12363164f7f4c2e67da6038006d38e4e89b2b6eb72361866e58a664a77ef8a5
+    - image: registry.redhat.io/rhtpa/rhtpa-rhel10-operator@sha256:c360dfe77b956165f946d0f29241549aa39bc1ad4c1d4547ca1460e082ea9363
       name: tls_configurator
   version: 3.2.0
