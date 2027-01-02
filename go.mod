@@ -3,8 +3,8 @@ module github.com/trustification/trusted-profile-analyzer-operator
 go 1.27.5
 
 require (
-	github.com/aws/aws-sdk-go-v2/config v1.34.4
-	github.com/aws/aws-sdk-go-v2/feature/rds/auth v1.7.22
+	github.com/aws/aws-sdk-go-v2/config v1.34.5
+	github.com/aws/aws-sdk-go-v2/feature/rds/auth v1.7.23
 	github.com/onsi/ginkgo/v2 v2.41.0
 	github.com/onsi/gomega v1.47.6
 	github.com/openshift/api v0.0.0-20261222181903-40a487067b99
@@ -36,19 +36,19 @@ require (
 	github.com/Masterminds/squirrel v1.5.4 // indirect
 	github.com/ProtonMail/go-crypto v1.5.2 // indirect
 	github.com/asaskevich/govalidator v0.0.0-20230301143203-a9d515a09cc2 // indirect
-	github.com/aws/aws-sdk-go-v2 v1.51.3 // indirect
-	github.com/aws/aws-sdk-go-v2/credentials v1.22.4 // indirect
-	github.com/aws/aws-sdk-go-v2/feature/ec2/imds v1.20.18 // indirect
-	github.com/aws/aws-sdk-go-v2/internal/configsources v1.5.21 // indirect
-	github.com/aws/aws-sdk-go-v2/internal/endpoints/v2 v2.8.21 // indirect
-	github.com/aws/aws-sdk-go-v2/internal/v4a v1.5.21 // indirect
-	github.com/aws/aws-sdk-go-v2/service/internal/accept-encoding v1.13.33 // indirect
-	github.com/aws/aws-sdk-go-v2/service/internal/presigned-url v1.14.21 // indirect
-	github.com/aws/aws-sdk-go-v2/service/signin v1.16.4 // indirect
-	github.com/aws/aws-sdk-go-v2/service/sso v1.41.4 // indirect
-	github.com/aws/aws-sdk-go-v2/service/ssooidc v1.46.4 // indirect
-	github.com/aws/aws-sdk-go-v2/service/sts v1.57.4 // indirect
-	github.com/aws/smithy-go v1.33.0 // indirect
+	github.com/aws/aws-sdk-go-v2 v1.51.4 // indirect
+	github.com/aws/aws-sdk-go-v2/credentials v1.22.5 // indirect
+	github.com/aws/aws-sdk-go-v2/feature/ec2/imds v1.20.19 // indirect
+	github.com/aws/aws-sdk-go-v2/internal/configsources v1.5.22 // indirect
+	github.com/aws/aws-sdk-go-v2/internal/endpoints/v2 v2.8.22 // indirect
+	github.com/aws/aws-sdk-go-v2/internal/v4a v1.5.22 // indirect
+	github.com/aws/aws-sdk-go-v2/service/internal/accept-encoding v1.13.34 // indirect
+	github.com/aws/aws-sdk-go-v2/service/internal/presigned-url v1.14.22 // indirect
+	github.com/aws/aws-sdk-go-v2/service/signin v1.16.5 // indirect
+	github.com/aws/aws-sdk-go-v2/service/sso v1.41.5 // indirect
+	github.com/aws/aws-sdk-go-v2/service/ssooidc v1.46.5 // indirect
+	github.com/aws/aws-sdk-go-v2/service/sts v1.57.5 // indirect
+	github.com/aws/smithy-go v1.33.1 // indirect
 	github.com/beorn7/perks v1.0.1 // indirect
 	github.com/blang/semver/v4 v4.0.0 // indirect
 	github.com/cespare/xxhash/v2 v2.3.0 // indirect
